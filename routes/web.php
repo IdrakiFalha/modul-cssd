@@ -1,0 +1,39 @@
+<?php
+
+use App\Livewire\Admin;
+use App\Livewire\Auth\Login;
+use App\Livewire\Cssd;
+use App\Livewire\Unit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', function () {
+    return auth()->check()
+        ? redirect()->route(auth()->user()->role->homeRoute())
+        : redirect()->route('login');
+});
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', Login::class)->name('login');
+});
+
+Route::post('/logout', function (Request $request) {
+    Auth::logout();
+    $request->session()->invalidate();
+    $request->session()->regenerateToken();
+
+    return redirect()->route('login');
+})->middleware('auth')->name('logout');
+
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', Admin\Dashboard::class)->name('dashboard');
+});
+
+Route::middleware(['auth', 'role:cssd_staff,admin'])->prefix('cssd')->name('cssd.')->group(function () {
+    Route::get('/', Cssd\Dashboard::class)->name('dashboard');
+});
+
+Route::middleware(['auth', 'role:nakes'])->prefix('unit')->name('unit.')->group(function () {
+    Route::get('/', Unit\Dashboard::class)->name('dashboard');
+});
