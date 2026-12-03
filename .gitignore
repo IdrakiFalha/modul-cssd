@@ -30,3 +30,6 @@ Thumbs.db
 /.env.local
 /.env.testing
 /vendor-dev/
+
+# Cache view hasil compile
+/storage/framework/views/*.php
