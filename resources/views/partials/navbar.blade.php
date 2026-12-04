@@ -4,6 +4,10 @@
     $nav = match ($user->role) {
         \App\Enums\UserRole::Admin => [
             ['route' => 'admin.dashboard', 'label' => 'Dashboard'],
+            ['route' => 'admin.units', 'label' => 'Unit'],
+            ['route' => 'admin.items', 'label' => 'Katalog Alat'],
+            ['route' => 'admin.instrument-sets', 'label' => 'Set Alat'],
+            ['route' => 'admin.users', 'label' => 'Pengguna'],
         ],
         \App\Enums\UserRole::CssdStaff => [
             ['route' => 'cssd.dashboard', 'label' => 'Dashboard'],
