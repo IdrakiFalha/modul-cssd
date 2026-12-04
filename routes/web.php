@@ -28,6 +28,10 @@ Route::post('/logout', function (Request $request) {
 
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', Admin\Dashboard::class)->name('dashboard');
+    Route::get('/unit', Admin\UnitManager::class)->name('units');
+    Route::get('/alat', Admin\ItemManager::class)->name('items');
+    Route::get('/set-alat', Admin\InstrumentSetManager::class)->name('instrument-sets');
+    Route::get('/pengguna', Admin\UserManager::class)->name('users');
 });
 
 Route::middleware(['auth', 'role:cssd_staff,admin'])->prefix('cssd')->name('cssd.')->group(function () {
