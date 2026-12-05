@@ -14,6 +14,8 @@
         ],
         \App\Enums\UserRole::Nakes => [
             ['route' => 'unit.dashboard', 'label' => 'Dashboard'],
+            ['route' => 'unit.orders', 'label' => 'Order Saya'],
+            ['route' => 'unit.orders.create', 'label' => 'Buat Order'],
         ],
     };
 @endphp

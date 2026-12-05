@@ -40,4 +40,7 @@ Route::middleware(['auth', 'role:cssd_staff,admin'])->prefix('cssd')->name('cssd
 
 Route::middleware(['auth', 'role:nakes'])->prefix('unit')->name('unit.')->group(function () {
     Route::get('/', Unit\Dashboard::class)->name('dashboard');
+    Route::get('/order', Unit\OrderList::class)->name('orders');
+    Route::get('/order/buat', Unit\OrderCreate::class)->name('orders.create');
+    Route::get('/order/{order}', Unit\OrderShow::class)->name('orders.show');
 });
