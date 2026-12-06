@@ -45,6 +45,16 @@ class DeliveryOrder extends Model
         return $this->hasMany(DeliveryOrderEvent::class)->orderBy('occurred_at');
     }
 
+    public function lines(): HasMany
+    {
+        return $this->hasMany(DeliveryOrderLine::class);
+    }
+
+    public function itemBatches(): HasMany
+    {
+        return $this->hasMany(ItemBatch::class, 'current_delivery_order_id');
+    }
+
     public function statusLabel(): string
     {
         return $this->status->label();
