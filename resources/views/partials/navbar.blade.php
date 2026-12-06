@@ -13,6 +13,8 @@
             ['route' => 'cssd.dashboard', 'label' => 'Dashboard'],
             ['route' => 'cssd.orders', 'label' => 'Order Masuk'],
             ['route' => 'cssd.labels', 'label' => 'Cetak Label'],
+            ['route' => 'cssd.scan', 'label' => 'Stasiun Scan'],
+            ['route' => 'cssd.barcode-replacement', 'label' => 'Ganti Barcode'],
         ],
         \App\Enums\UserRole::Nakes => [
             ['route' => 'unit.dashboard', 'label' => 'Dashboard'],

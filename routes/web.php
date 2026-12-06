@@ -39,6 +39,8 @@ Route::middleware(['auth', 'role:cssd_staff,admin'])->prefix('cssd')->name('cssd
     Route::get('/order', Cssd\OrderQueue::class)->name('orders');
     Route::get('/order/{order}', Cssd\OrderIntake::class)->name('orders.show');
     Route::get('/label', Cssd\LabelPrint::class)->name('labels');
+    Route::get('/scan', Cssd\ScanStation::class)->name('scan');
+    Route::get('/ganti-barcode', Cssd\BarcodeReplacement::class)->name('barcode-replacement');
 });
 
 Route::middleware(['auth', 'role:nakes'])->prefix('unit')->name('unit.')->group(function () {
