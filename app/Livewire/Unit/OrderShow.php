@@ -50,6 +50,19 @@ class OrderShow extends Component
     {
         $this->order->load(['originUnit', 'submittedBy', 'intakeRecordedBy', 'events.actor']);
 
-        return view('livewire.unit.order-show');
+        $showDetails = $this->order->detailVisibleToUnit();
+
+        $recordedLines = $showDetails
+            ? $this->order->lines()->with(['instrumentSet', 'item', 'recordedBy'])->get()
+            : collect();
+
+        $batches = $showDetails
+            ? $this->order->itemBatches()->with(['instrumentSet', 'item'])->orderBy('public_code')->get()
+            : collect();
+
+        return view('livewire.unit.order-show', [
+            'recordedLines' => $recordedLines,
+            'batches' => $batches,
+        ]);
     }
 }
