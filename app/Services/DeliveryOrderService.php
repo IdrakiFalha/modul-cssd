@@ -2,16 +2,22 @@
 
 namespace App\Services;
 
+use App\Enums\BatchType;
 use App\Enums\DeliveryOrderStatus;
 use App\Models\DeliveryOrder;
 use App\Models\DeliveryOrderEvent;
+use App\Models\DeliveryOrderLine;
+use App\Models\ItemBatch;
 use App\Models\User;
+use App\Notifications\IntakeRecorded;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 
 class DeliveryOrderService
 {
     public function __construct(
         private readonly DocumentNumberGenerator $numbers,
+        private readonly PublicCodeGenerator $codes,
     ) {}
 
     /**
@@ -45,6 +51,71 @@ class DeliveryOrderService
         });
     }
 
+    /**
+     * CSSD menyimpan hasil pendataan fisik ("Simpan Pendataan").
+     *
+     * Dari tiap baris pendataan dibuatkan batch beserta label QR-nya:
+     *   - Per Set     : qty N menghasilkan N batch, karena tiap set dikemas
+     *                   dan beredar sendiri-sendiri sehingga butuh QR masing-masing.
+     *   - Per Barang  : qty N menghasilkan 1 batch berisi N pcs, karena alat lepasan
+     *                   sejenis dikemas jadi satu.
+     *
+     * @param  array<int, array{line_type: string, instrument_set_id: ?int, item_id: ?int, quantity: int, notes: ?string}>  $lines
+     */
+    public function recordIntake(DeliveryOrder $order, User $staff, array $lines): DeliveryOrder
+    {
+        return DB::transaction(function () use ($order, $staff, $lines) {
+            $now = now();
+
+            foreach ($lines as $row) {
+                $type = BatchType::from($row['line_type']);
+
+                $line = DeliveryOrderLine::create([
+                    'delivery_order_id' => $order->id,
+                    'line_type' => $type,
+                    'instrument_set_id' => $type === BatchType::Set ? $row['instrument_set_id'] : null,
+                    'item_id' => $type === BatchType::Individual ? $row['item_id'] : null,
+                    'quantity' => $row['quantity'],
+                    'notes' => $row['notes'] ?? null,
+                    'recorded_by_user_id' => $staff->id,
+                    'recorded_at' => $now,
+                ]);
+
+                $batchCount = $type === BatchType::Set ? (int) $row['quantity'] : 1;
+                $perBatchQty = $type === BatchType::Set ? 1 : (int) $row['quantity'];
+
+                for ($i = 0; $i < $batchCount; $i++) {
+                    ItemBatch::create([
+                        'public_code' => $this->codes->generate(),
+                        'batch_type' => $type,
+                        'instrument_set_id' => $line->instrument_set_id,
+                        'item_id' => $line->item_id,
+                        'quantity' => $perBatchQty,
+                        'status' => ItemBatch::STATUS_RETURNED_DIRTY,
+                        'status_changed_at' => $now,
+                        'origin_unit_id' => $order->origin_unit_id,
+                        'current_delivery_order_id' => $order->id,
+                        'delivery_order_line_id' => $line->id,
+                    ]);
+                }
+            }
+
+            $from = $order->status;
+
+            $order->update([
+                'status' => DeliveryOrderStatus::IntakeRecorded,
+                'intake_recorded_at' => $now,
+                'intake_recorded_by_user_id' => $staff->id,
+            ]);
+
+            $this->recordEvent($order, $from, DeliveryOrderStatus::IntakeRecorded, $staff, 'Pendataan alat disimpan.');
+
+            $this->notifyUnit($order);
+
+            return $order->refresh();
+        });
+    }
+
     public function cancel(DeliveryOrder $order, User $actor, string $reason): DeliveryOrder
     {
         return DB::transaction(function () use ($order, $actor, $reason) {
@@ -54,6 +125,17 @@ class DeliveryOrderService
 
             return $order->refresh();
         });
+    }
+
+    private function notifyUnit(DeliveryOrder $order): void
+    {
+        $recipients = User::active()
+            ->where('unit_id', $order->origin_unit_id)
+            ->get();
+
+        if ($recipients->isNotEmpty()) {
+            Notification::send($recipients, new IntakeRecorded($order));
+        }
     }
 
     private function recordEvent(
