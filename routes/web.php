@@ -36,6 +36,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
 Route::middleware(['auth', 'role:cssd_staff,admin'])->prefix('cssd')->name('cssd.')->group(function () {
     Route::get('/', Cssd\Dashboard::class)->name('dashboard');
+    Route::get('/order', Cssd\OrderQueue::class)->name('orders');
+    Route::get('/order/{order}', Cssd\OrderIntake::class)->name('orders.show');
+    Route::get('/label', Cssd\LabelPrint::class)->name('labels');
 });
 
 Route::middleware(['auth', 'role:nakes'])->prefix('unit')->name('unit.')->group(function () {

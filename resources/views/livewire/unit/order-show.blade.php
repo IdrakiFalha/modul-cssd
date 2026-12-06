@@ -30,14 +30,75 @@
                     </div>
                 </div>
             @else
-                <div class="card p-6">
-                    <h2 class="text-sm font-semibold text-slate-900">Pendataan CSSD</h2>
-                    <p class="mt-1 text-sm text-slate-600">
-                        Didata oleh {{ $order->intakeRecordedBy?->name ?? 'Petugas CSSD' }}
-                        @if ($order->intake_recorded_at)
-                            pada {{ $order->intake_recorded_at->format('d/m/Y H:i') }}
-                        @endif
-                    </p>
+                <div class="card">
+                    <div class="border-b border-slate-200 px-5 py-4">
+                        <h2 class="text-sm font-semibold text-slate-900">Rincian Pendataan CSSD</h2>
+                        <p class="mt-0.5 text-xs text-slate-500">
+                            Didata oleh {{ $order->intakeRecordedBy?->name ?? 'Petugas CSSD' }}
+                            @if ($order->intake_recorded_at)
+                                pada {{ $order->intake_recorded_at->format('d/m/Y H:i') }}
+                            @endif
+                        </p>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="table-base">
+                            <thead>
+                                <tr>
+                                    <th>Jenis</th>
+                                    <th>Nama Alat / Set</th>
+                                    <th>Jumlah</th>
+                                    <th>Catatan</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($recordedLines as $line)
+                                    <tr>
+                                        <td>{{ $line->line_type->label() }}</td>
+                                        <td>
+                                            <div class="font-medium text-slate-900">{{ $line->subjectName() }}</div>
+                                            <div class="font-mono text-xs text-slate-400">{{ $line->subjectCode() }}</div>
+                                        </td>
+                                        <td>{{ $line->quantity }}</td>
+                                        <td class="text-slate-500">{{ $line->notes ?: '—' }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="border-b border-slate-200 px-5 py-4">
+                        <h2 class="text-sm font-semibold text-slate-900">Label QR yang Dibuat ({{ $batches->count() }})</h2>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="table-base">
+                            <thead>
+                                <tr>
+                                    <th>Kode Label</th>
+                                    <th>Alat / Set</th>
+                                    <th>Jumlah</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($batches as $batch)
+                                    <tr wire:key="b-{{ $batch->id }}">
+                                        <td class="font-mono text-xs font-medium text-slate-700">{{ $batch->public_code }}</td>
+                                        <td>{{ $batch->displayName() }}</td>
+                                        <td>{{ $batch->displayQuantity() }}</td>
+                                        <td>
+                                            <span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-amber-200">
+                                                {{ $batch->statusLabel() }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             @endunless
         </div>

@@ -11,6 +11,8 @@
         ],
         \App\Enums\UserRole::CssdStaff => [
             ['route' => 'cssd.dashboard', 'label' => 'Dashboard'],
+            ['route' => 'cssd.orders', 'label' => 'Order Masuk'],
+            ['route' => 'cssd.labels', 'label' => 'Cetak Label'],
         ],
         \App\Enums\UserRole::Nakes => [
             ['route' => 'unit.dashboard', 'label' => 'Dashboard'],
