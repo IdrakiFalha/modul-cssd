@@ -1,5 +1,6 @@
 @php
     $user = auth()->user();
+    $unreadNotifications = $user->unreadNotifications()->count();
 
     $nav = match ($user->role) {
         \App\Enums\UserRole::Admin => [
@@ -8,6 +9,7 @@
             ['route' => 'admin.items', 'label' => 'Katalog Alat'],
             ['route' => 'admin.instrument-sets', 'label' => 'Set Alat'],
             ['route' => 'admin.users', 'label' => 'Pengguna'],
+            ['route' => 'admin.audit', 'label' => 'Audit'],
         ],
         \App\Enums\UserRole::CssdStaff => [
             ['route' => 'cssd.dashboard', 'label' => 'Dashboard'],
@@ -15,11 +17,13 @@
             ['route' => 'cssd.labels', 'label' => 'Cetak Label'],
             ['route' => 'cssd.scan', 'label' => 'Stasiun Scan'],
             ['route' => 'cssd.barcode-replacement', 'label' => 'Ganti Barcode'],
+            ['route' => 'cssd.distribution', 'label' => 'Distribusi'],
         ],
         \App\Enums\UserRole::Nakes => [
             ['route' => 'unit.dashboard', 'label' => 'Dashboard'],
             ['route' => 'unit.orders', 'label' => 'Order Saya'],
             ['route' => 'unit.orders.create', 'label' => 'Buat Order'],
+            ['route' => 'unit.pickups', 'label' => 'Pengambilan'],
         ],
     };
 @endphp
@@ -51,6 +55,24 @@
             </div>
 
             <div class="flex shrink-0 items-center gap-3">
+                <a href="{{ route('notifications') }}" wire:navigate
+                   title="Notifikasi"
+                   @class([
+                       'relative inline-flex items-center rounded-md border px-2.5 py-1.5 text-sm font-medium transition',
+                       'border-teal-300 bg-teal-50 text-teal-700' => request()->routeIs('notifications'),
+                       'border-slate-300 text-slate-700 hover:bg-slate-50' => ! request()->routeIs('notifications'),
+                   ])>
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                    </svg>
+                    @if ($unreadNotifications > 0)
+                        <span class="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-teal-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                            {{ $unreadNotifications }}
+                        </span>
+                    @endif
+                </a>
+
                 <div class="hidden text-right sm:block">
                     <div class="text-sm font-medium text-slate-900">{{ $user->name }}</div>
                     <div class="text-xs text-slate-500">

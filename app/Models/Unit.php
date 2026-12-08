@@ -24,6 +24,16 @@ class Unit extends Model
         return $this->hasMany(User::class);
     }
 
+    public function batches(): HasMany
+    {
+        return $this->hasMany(ItemBatch::class, 'origin_unit_id');
+    }
+
+    public function pickups(): HasMany
+    {
+        return $this->hasMany(Pickup::class);
+    }
+
     public function scopeActive(Builder $query): void
     {
         $query->where('is_active', true);

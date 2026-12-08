@@ -29,6 +29,9 @@ enum ItemBatchStatus: string
 
     // --- Zona Steril ---
     case SterileStored = 'sterile_stored';
+    case ReadyForPickup = 'ready_for_pickup';
+    case InUnit = 'in_unit';
+    case InUse = 'in_use';
 
     // --- Status akhir ---
     case Superseded = 'superseded';
@@ -44,6 +47,9 @@ enum ItemBatchStatus: string
             self::Packing => 'Inspeksi & Pengemasan',
             self::Sterilizing => 'Proses Sterilisasi',
             self::SterileStored => 'Steril — Tersimpan',
+            self::ReadyForPickup => 'Siap Diambil / Diantar',
+            self::InUnit => 'Diterima Unit',
+            self::InUse => 'Sedang Dipakai',
             self::Superseded => 'Barcode Diganti',
             self::Lost => 'Hilang',
             self::Retired => 'Dipensiunkan',
@@ -59,6 +65,9 @@ enum ItemBatchStatus: string
             self::Packing => 'bg-sky-50 text-sky-700 ring-sky-200',
             self::Sterilizing => 'bg-indigo-50 text-indigo-700 ring-indigo-200',
             self::SterileStored => 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+            self::ReadyForPickup => 'bg-teal-50 text-teal-700 ring-teal-200',
+            self::InUnit => 'bg-cyan-50 text-cyan-700 ring-cyan-200',
+            self::InUse => 'bg-violet-50 text-violet-700 ring-violet-200',
             self::Superseded => 'bg-slate-100 text-slate-500 ring-slate-200',
             self::Lost => 'bg-red-50 text-red-700 ring-red-200',
             self::Retired => 'bg-slate-100 text-slate-500 ring-slate-200',
@@ -70,7 +79,7 @@ enum ItemBatchStatus: string
         return match ($this) {
             self::ReturnedDirty, self::Washing, self::Drying => ZoneBucket::Dirty,
             self::Packing, self::Sterilizing => ZoneBucket::Clean,
-            self::SterileStored => ZoneBucket::Sterile,
+            self::SterileStored, self::ReadyForPickup, self::InUnit, self::InUse => ZoneBucket::Sterile,
             self::Superseded, self::Lost, self::Retired => ZoneBucket::Inactive,
         };
     }
@@ -90,7 +99,11 @@ enum ItemBatchStatus: string
             self::Packing => [self::Sterilizing, self::Washing],
             // Indikator sterilisasi gagal -> kemas ulang.
             self::Sterilizing => [self::SterileStored, self::Packing],
-            self::SterileStored, self::Superseded, self::Lost, self::Retired => [],
+            self::SterileStored => [self::ReadyForPickup],
+            self::ReadyForPickup => [self::InUnit],
+            self::InUnit => [self::InUse, self::ReturnedDirty],
+            self::InUse => [self::ReturnedDirty],
+            self::Superseded, self::Lost, self::Retired => [],
         };
     }
 
@@ -122,6 +135,14 @@ enum ItemBatchStatus: string
             ->filter(fn (self $s) => $s->isTerminal())
             ->map(fn (self $s) => $s->value)
             ->values()
+            ->all();
+    }
+
+    /** @return array<string, string> */
+    public static function options(): array
+    {
+        return collect(self::cases())
+            ->mapWithKeys(fn (self $s) => [$s->value => $s->label()])
             ->all();
     }
 }

@@ -103,9 +103,49 @@ class ItemBatchTransitionService
             'input_method' => $extra['input_method'] ?? ScanInputMethod::Manual,
             'station_context' => $extra['station_context'] ?? null,
             'note' => $extra['note'] ?? null,
-            'is_admin_override' => false,
+            'is_admin_override' => (bool) ($extra['is_admin_override'] ?? false),
             'metadata' => $extra['metadata'] ?? null,
             'occurred_at' => now(),
         ]);
+    }
+
+    /**
+     * Koreksi manual oleh Admin (mis. memulihkan status keliru atau menandai hilang/pensiun).
+     * Wajib menyertakan alasan karena tercatat sebagai jejak audit permanen.
+     *
+     * @throws InvalidTransitionException
+     */
+    public function adminOverride(ItemBatch $batch, ItemBatchStatus $target, User $admin, string $reason): ItemBatchEvent
+    {
+        if (! $admin->isAdmin()) {
+            throw InvalidTransitionException::rejected('Hanya Admin yang boleh melakukan koreksi status manual.');
+        }
+
+        $reason = trim($reason);
+
+        if ($reason === '') {
+            throw InvalidTransitionException::rejected('Alasan override wajib diisi.');
+        }
+
+        return DB::transaction(function () use ($batch, $target, $admin, $reason) {
+            $locked = ItemBatch::query()->whereKey($batch->id)->lockForUpdate()->firstOrFail();
+            $from = ItemBatchStatus::from($locked->status);
+
+            if ($from === $target) {
+                throw InvalidTransitionException::rejected("Batch sudah berstatus \"{$target->label()}\".");
+            }
+
+            $locked->update([
+                'status' => $target->value,
+                'status_changed_at' => now(),
+            ]);
+
+            return $this->writeEvent($locked, $from, $target, $admin, [
+                'input_method' => ScanInputMethod::Manual,
+                'station_context' => 'admin_override',
+                'note' => $reason,
+                'is_admin_override' => true,
+            ]);
+        });
     }
 }
