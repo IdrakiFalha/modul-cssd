@@ -3,11 +3,14 @@
 namespace App\Models;
 
 use App\Enums\BatchType;
+use App\Enums\ItemBatchStatus;
 use App\Enums\SterilizationMethod;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'public_code', 'batch_type', 'instrument_set_id', 'item_id', 'quantity',
@@ -52,6 +55,30 @@ class ItemBatch extends Model
         return $this->belongsTo(DeliveryOrderLine::class);
     }
 
+    public function events(): HasMany
+    {
+        return $this->hasMany(ItemBatchEvent::class)
+            ->orderBy('occurred_at')
+            ->orderBy('id');
+    }
+
+    public function supersessionsAsOld(): HasMany
+    {
+        return $this->hasMany(ItemBatchSupersession::class, 'old_item_batch_id');
+    }
+
+    public function supersessionsAsNew(): HasMany
+    {
+        return $this->hasMany(ItemBatchSupersession::class, 'new_item_batch_id');
+    }
+
+    public function pickups(): BelongsToMany
+    {
+        return $this->belongsToMany(Pickup::class, 'item_batch_pickup')
+            ->withTimestamps()
+            ->latest('dispatched_at');
+    }
+
     public function displayName(): string
     {
         return $this->batch_type === BatchType::Set
@@ -66,12 +93,15 @@ class ItemBatch extends Model
             : $this->quantity.' pcs';
     }
 
+    public function statusEnum(): ItemBatchStatus
+    {
+        return ItemBatchStatus::from($this->status);
+    }
+
     public function statusLabel(): string
     {
-        return match ($this->status) {
-            self::STATUS_RETURNED_DIRTY => 'Kotor — Masuk CSSD',
-            default => ucfirst(str_replace('_', ' ', (string) $this->status)),
-        };
+        return ItemBatchStatus::tryFrom((string) $this->status)?->label()
+            ?? ucfirst(str_replace('_', ' ', (string) $this->status));
     }
 
     public function scopeActive(Builder $query): void

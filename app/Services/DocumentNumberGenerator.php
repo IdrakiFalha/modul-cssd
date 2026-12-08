@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\DeliveryOrder;
+use App\Models\Pickup;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -14,6 +15,11 @@ class DocumentNumberGenerator
     public function deliveryOrder(): string
     {
         return $this->next('DO', DeliveryOrder::class, 'order_number');
+    }
+
+    public function pickup(): string
+    {
+        return $this->next('PU', Pickup::class, 'pickup_number');
     }
 
     private function next(string $prefix, string $modelClass, string $column): string

@@ -3,6 +3,7 @@
 use App\Livewire\Admin;
 use App\Livewire\Auth\Login;
 use App\Livewire\Cssd;
+use App\Livewire\Shared;
 use App\Livewire\Unit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -32,6 +33,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/alat', Admin\ItemManager::class)->name('items');
     Route::get('/set-alat', Admin\InstrumentSetManager::class)->name('instrument-sets');
     Route::get('/pengguna', Admin\UserManager::class)->name('users');
+    Route::get('/audit', Admin\AuditSearch::class)->name('audit');
 });
 
 Route::middleware(['auth', 'role:cssd_staff,admin'])->prefix('cssd')->name('cssd.')->group(function () {
@@ -41,6 +43,7 @@ Route::middleware(['auth', 'role:cssd_staff,admin'])->prefix('cssd')->name('cssd
     Route::get('/label', Cssd\LabelPrint::class)->name('labels');
     Route::get('/scan', Cssd\ScanStation::class)->name('scan');
     Route::get('/ganti-barcode', Cssd\BarcodeReplacement::class)->name('barcode-replacement');
+    Route::get('/distribusi', Cssd\Distribution::class)->name('distribution');
 });
 
 Route::middleware(['auth', 'role:nakes'])->prefix('unit')->name('unit.')->group(function () {
@@ -48,4 +51,10 @@ Route::middleware(['auth', 'role:nakes'])->prefix('unit')->name('unit.')->group(
     Route::get('/order', Unit\OrderList::class)->name('orders');
     Route::get('/order/buat', Unit\OrderCreate::class)->name('orders.create');
     Route::get('/order/{order}', Unit\OrderShow::class)->name('orders.show');
+    Route::get('/pengambilan', Unit\PickupInbox::class)->name('pickups');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/batch/{batch}', Shared\BatchShow::class)->name('batches.show');
+    Route::get('/notifikasi', Shared\NotificationCenter::class)->name('notifications');
 });
