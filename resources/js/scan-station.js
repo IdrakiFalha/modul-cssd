@@ -34,7 +34,7 @@ export default () => ({
         this.$refs.codeInput?.focus();
     },
 
-    // --- Input keyboard (scanner fisik & manual) ---------------------------------
+    // Input keyboard (scanner fisik HID dan ketik manual).
 
     onKeydown(event) {
         if (event.key === 'Enter') {
@@ -65,7 +65,7 @@ export default () => ({
         this.send(code, method);
     },
 
-    // --- Kamera ------------------------------------------------------------------
+    // Kontrol kamera pemindai QR.
 
     async toggleCamera() {
         if (this.cameraOn) {
@@ -122,7 +122,7 @@ export default () => ({
         this.send(code, 'camera');
     },
 
-    // --- Kirim ke server & umpan balik -------------------------------------------
+    // Pengiriman kode ke Livewire dan umpan balik audio/getar.
 
     send(code, method) {
         this.$wire.submitCode(code, method);

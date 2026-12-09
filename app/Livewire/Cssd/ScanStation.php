@@ -10,9 +10,8 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
- * Stasiun scan: petugas memilih stasiun tempat ia berdiri, lalu memindai label.
- * Kode bisa datang dari kamera (qr-scanner), scanner fisik (berperilaku seperti
- * keyboard), atau ketikan tangan — semuanya bermuara di submitCode().
+ * Stasiun scan: semua input (kamera, scanner fisik HID, atau ketik manual)
+ * bermuara ke submitCode() sesuai stasiun kerja yang sedang dipilih petugas.
  */
 class ScanStation extends Component
 {

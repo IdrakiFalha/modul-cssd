@@ -22,6 +22,12 @@ class Dashboard extends Component
 
         $dirtyCount = 0;
         $cleanCount = 0;
+        $flowCounts = [
+            'dirty' => 0,
+            'clean' => 0,
+            'sterile' => 0,
+            'unit' => 0,
+        ];
 
         foreach ($statusCounts as $status => $total) {
             $enum = ItemBatchStatus::tryFrom((string) $status);
@@ -29,6 +35,13 @@ class Dashboard extends Component
                 $dirtyCount += (int) $total;
             } elseif ($enum?->zone() === ZoneBucket::Clean) {
                 $cleanCount += (int) $total;
+            }
+
+            if ($enum) {
+                $stage = $enum->flowStage();
+                if (array_key_exists($stage, $flowCounts)) {
+                    $flowCounts[$stage] += (int) $total;
+                }
             }
         }
 
@@ -52,6 +65,7 @@ class Dashboard extends Component
             'cleanCount' => $cleanCount,
             'sterileStoredCount' => (int) ($statusCounts[ItemBatchStatus::SterileStored->value] ?? 0),
             'pendingPickupsCount' => Pickup::pendingConfirmation()->count(),
+            'flowCounts' => $flowCounts,
             'stations' => ScanStation::cases(),
             'awaitingOrders' => $awaitingOrders,
             'recentEvents' => $recentEvents,

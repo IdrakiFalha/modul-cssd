@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="14" fill="#FFFFFF"/>
+  <!-- Left teal cross lobes (Kemenkes mark) -->
+  <path d="M17 24H23V40H17C12.58 40 9 36.42 9 32C9 27.58 12.58 24 17 24Z" fill="#0FB29A" stroke="#0B2C30" stroke-width="1.6"/>
+  <path d="M25 14C25 9.58 28.58 6 33 6C37.42 6 41 9.58 41 14V18L25 31V14Z" fill="#0FB29A" stroke="#0B2C30" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M25 33L41 46V50C41 54.42 37.42 58 33 58C28.58 58 25 54.42 25 50V33Z" fill="#0FB29A" stroke="#0B2C30" stroke-width="1.6" stroke-linejoin="round"/>
+  <!-- Right lime facets -->
+  <path d="M28 31L41 20V31H28Z" fill="#C6D92D" stroke="#0B2C30" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M28 33H41V44L28 33Z" fill="#C6D92D" stroke="#0B2C30" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M43 16C48.52 16 53 20.48 53 26C53 28.45 52.1 30.68 50.6 32.4L48.5 31H43V16Z" fill="#C6D92D" stroke="#0B2C30" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M43 33H48.5L50.6 31.6C52.1 33.32 53 35.55 53 38C53 43.52 48.52 48 43 48V33Z" fill="#C6D92D" stroke="#0B2C30" stroke-width="1.6" stroke-linejoin="round"/>
+</svg>

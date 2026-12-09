@@ -34,6 +34,12 @@ class UnitManager extends Component
         $this->resetPage();
     }
 
+    public function resetFilters(): void
+    {
+        $this->search = '';
+        $this->resetPage();
+    }
+
     public function create(): void
     {
         $this->resetForm();
@@ -71,10 +77,7 @@ class UnitManager extends Component
         session()->flash('status', 'Data unit berhasil disimpan.');
     }
 
-    /**
-     * Master data tidak pernah dihapus permanen — hanya dinonaktifkan, supaya
-     * riwayat order/pendataan lama yang mengacu ke unit ini tetap utuh.
-     */
+    /** Master data dinonaktifkan alih-alih dihapus agar riwayat order lama tetap utuh. */
     public function toggleActive(int $id): void
     {
         $unit = Unit::findOrFail($id);

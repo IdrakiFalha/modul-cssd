@@ -4,10 +4,10 @@ namespace App\Enums;
 
 enum BatchType: string
 {
-    /** Satu set alat yang dirakit jadi satu — satu QR mewakili seluruh set. */
+    /** Satu set alat yang dirakit jadi satu; satu QR mewakili seluruh set. */
     case Set = 'set';
 
-    /** Alat lepasan sejenis yang dikemas bersama — satu QR mewakili sejumlah pcs. */
+    /** Alat lepasan sejenis yang dikemas bersama; satu QR mewakili sejumlah pcs. */
     case Individual = 'individual';
 
     public function label(): string

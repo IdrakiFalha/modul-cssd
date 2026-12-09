@@ -41,6 +41,14 @@ class OrderQueue extends Component
         $this->resetPage();
     }
 
+    public function resetFilters(): void
+    {
+        $this->search = '';
+        $this->filterStatus = '';
+        $this->filterUnit = '';
+        $this->resetPage();
+    }
+
     public function render()
     {
         $orders = DeliveryOrder::query()

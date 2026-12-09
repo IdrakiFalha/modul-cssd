@@ -60,6 +60,15 @@ class AuditSearch extends Component
         $this->resetPage();
     }
 
+    public function resetFilters(): void
+    {
+        $this->search = '';
+        $this->filterUnitId = '';
+        $this->filterStatus = '';
+        $this->onlyOverrides = false;
+        $this->resetPage();
+    }
+
     public function openOverride(int $batchId): void
     {
         $batch = ItemBatch::findOrFail($batchId);

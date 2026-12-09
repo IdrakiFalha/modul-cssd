@@ -20,6 +20,12 @@ class LabelPrint extends Component
     #[Url(as: 'q', keep: false)]
     public string $search = '';
 
+    public function resetFilters(): void
+    {
+        $this->orderId = '';
+        $this->search = '';
+    }
+
     public function render(QrCodeService $qr)
     {
         $batches = ItemBatch::query()

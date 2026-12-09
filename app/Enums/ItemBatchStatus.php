@@ -4,36 +4,22 @@ namespace App\Enums;
 
 /**
  * State machine siklus sterilisasi satu batch (satu barcode/QR).
- *
- *   returned_dirty -> washing -> drying -> packing -> sterilizing -> sterile_stored
- *                        ^                    |           |
- *                        +---- cuci ulang ----+           |
- *                                             ^-- kemas ulang (sterilisasi gagal)
- *
- * Status akhir (superseded / lost / retired) tidak punya transisi keluar lewat
- * jalur scan biasa. Koreksi dari status tersebut hanya lewat override Admin.
- *
- * Nilai 'returned_dirty' sengaja dipertahankan persis seperti yang sudah
- * ditulis pendataan Hari 4, supaya baris lama tetap valid.
+ * Status akhir (superseded/lost/retired) hanya bisa dikoreksi lewat override Admin.
  */
 enum ItemBatchStatus: string
 {
-    // --- Zona Kotor ---
     case ReturnedDirty = 'returned_dirty';
     case Washing = 'washing';
     case Drying = 'drying';
 
-    // --- Zona Bersih ---
     case Packing = 'packing';
     case Sterilizing = 'sterilizing';
 
-    // --- Zona Steril ---
     case SterileStored = 'sterile_stored';
     case ReadyForPickup = 'ready_for_pickup';
     case InUnit = 'in_unit';
     case InUse = 'in_use';
 
-    // --- Status akhir ---
     case Superseded = 'superseded';
     case Lost = 'lost';
     case Retired = 'retired';
@@ -41,12 +27,12 @@ enum ItemBatchStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::ReturnedDirty => 'Kotor — Masuk CSSD',
+            self::ReturnedDirty => 'Kotor (Masuk CSSD)',
             self::Washing => 'Sedang Dicuci',
             self::Drying => 'Sedang Dikeringkan',
             self::Packing => 'Inspeksi & Pengemasan',
             self::Sterilizing => 'Proses Sterilisasi',
-            self::SterileStored => 'Steril — Tersimpan',
+            self::SterileStored => 'Steril (Tersimpan)',
             self::ReadyForPickup => 'Siap Diambil / Diantar',
             self::InUnit => 'Diterima Unit',
             self::InUse => 'Sedang Dipakai',
@@ -59,18 +45,23 @@ enum ItemBatchStatus: string
     public function colorClasses(): string
     {
         return match ($this) {
-            self::ReturnedDirty => 'bg-amber-50 text-amber-700 ring-amber-200',
-            self::Washing => 'bg-orange-50 text-orange-700 ring-orange-200',
-            self::Drying => 'bg-yellow-50 text-yellow-700 ring-yellow-200',
-            self::Packing => 'bg-sky-50 text-sky-700 ring-sky-200',
-            self::Sterilizing => 'bg-indigo-50 text-indigo-700 ring-indigo-200',
-            self::SterileStored => 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-            self::ReadyForPickup => 'bg-teal-50 text-teal-700 ring-teal-200',
-            self::InUnit => 'bg-cyan-50 text-cyan-700 ring-cyan-200',
-            self::InUse => 'bg-violet-50 text-violet-700 ring-violet-200',
-            self::Superseded => 'bg-slate-100 text-slate-500 ring-slate-200',
-            self::Lost => 'bg-red-50 text-red-700 ring-red-200',
-            self::Retired => 'bg-slate-100 text-slate-500 ring-slate-200',
+            self::ReturnedDirty, self::Washing, self::Drying => 'bg-amber-50 text-amber-900 ring-amber-300',
+            self::Packing, self::Sterilizing => 'bg-sky-50 text-sky-900 ring-sky-300',
+            self::SterileStored, self::ReadyForPickup => 'bg-teal-50 text-teal-900 ring-teal-300',
+            self::InUnit, self::InUse => 'bg-emerald-50 text-emerald-900 ring-emerald-300',
+            self::Lost => 'bg-red-50 text-red-800 ring-red-300',
+            self::Superseded, self::Retired => 'bg-slate-100 text-slate-700 ring-slate-300',
+        };
+    }
+
+    public function flowStage(): string
+    {
+        return match ($this) {
+            self::ReturnedDirty, self::Washing, self::Drying => 'dirty',
+            self::Packing, self::Sterilizing => 'clean',
+            self::SterileStored, self::ReadyForPickup => 'sterile',
+            self::InUnit, self::InUse => 'unit',
+            self::Superseded, self::Lost, self::Retired => 'inactive',
         };
     }
 

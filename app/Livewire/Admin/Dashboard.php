@@ -30,11 +30,23 @@ class Dashboard extends Component
             ZoneBucket::Inactive->value => 0,
         ];
 
+        $flowCounts = [
+            'dirty' => 0,
+            'clean' => 0,
+            'sterile' => 0,
+            'unit' => 0,
+        ];
+
         foreach ($statusCounts as $status => $total) {
             $enum = ItemBatchStatus::tryFrom((string) $status);
 
             if ($enum) {
                 $zoneCounts[$enum->zone()->value] += (int) $total;
+
+                $stage = $enum->flowStage();
+                if (array_key_exists($stage, $flowCounts)) {
+                    $flowCounts[$stage] += (int) $total;
+                }
             }
         }
 
@@ -48,6 +60,7 @@ class Dashboard extends Component
         return view('livewire.admin.dashboard', [
             'zones' => ZoneBucket::cases(),
             'zoneCounts' => $zoneCounts,
+            'flowCounts' => $flowCounts,
             'openOrdersCount' => DeliveryOrder::open()->count(),
             'pendingPickupsCount' => Pickup::pendingConfirmation()->count(),
             'activeUnitsCount' => Unit::active()->count(),

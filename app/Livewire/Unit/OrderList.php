@@ -28,6 +28,13 @@ class OrderList extends Component
         $this->resetPage();
     }
 
+    public function resetFilters(): void
+    {
+        $this->search = '';
+        $this->filterStatus = '';
+        $this->resetPage();
+    }
+
     public function render()
     {
         $unitId = auth()->user()->unit_id ?? 0;

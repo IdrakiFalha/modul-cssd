@@ -1,52 +1,67 @@
 <div>
     <x-page-header title="Audit &amp; Koreksi Status Batch"
-                   subtitle="Telusuri posisi seluruh batch alat medis atau lakukan override status dengan alasan wajib." />
+                   subtitle="Telusuri posisi seluruh batch alat medis atau lakukan override status dengan alasan wajib" />
 
-    <div class="card p-5">
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-                <label for="audit-q" class="field-label">Cari Kode / Alat / Order</label>
-                <input id="audit-q" type="text" wire:model.live.debounce.300ms="search"
-                       placeholder="Mis. CSSD- atau DO- atau Gunting"
-                       class="field-input">
+    <div class="card overflow-hidden">
+        <div class="border-b border-border-hairline p-5">
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                    <label for="audit-q" class="field-label">Cari Kode / Alat / Order</label>
+                    <input id="audit-q" type="search" wire:model.live.debounce.300ms="search"
+                           placeholder="Kode CSSD, nomor DO, atau nama alat"
+                           class="field-input">
+                </div>
+
+                <div>
+                    <label for="audit-unit" class="field-label">Unit Asal</label>
+                    <select id="audit-unit" wire:model.live="filterUnitId" class="field-input">
+                        <option value="">Semua unit</option>
+                        @foreach ($units as $unit)
+                            <option value="{{ $unit->id }}">{{ $unit->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="audit-status" class="field-label">Status Batch</label>
+                    <select id="audit-status" wire:model.live="filterStatus" class="field-input">
+                        <option value="">Semua status</option>
+                        @foreach ($statusOptions as $value => $label)
+                            <option value="{{ $value }}">{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="flex items-end">
+                    <label class="inline-flex min-h-11 items-center gap-2.5 text-sm text-ink-primary">
+                        <input type="checkbox" wire:model.live="onlyOverrides"
+                               class="h-4 w-4 rounded border-border-control text-brand focus:ring-brand">
+                        <span>Hanya yang pernah di-override</span>
+                    </label>
+                </div>
             </div>
 
-            <div>
-                <label for="audit-unit" class="field-label">Unit Asal</label>
-                <select id="audit-unit" wire:model.live="filterUnitId" class="field-input">
-                    <option value="">Semua Unit</option>
-                    @foreach ($units as $unit)
-                        <option value="{{ $unit->id }}">{{ $unit->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div>
-                <label for="audit-status" class="field-label">Status Batch</label>
-                <select id="audit-status" wire:model.live="filterStatus" class="field-input">
-                    <option value="">Semua Status</option>
-                    @foreach ($statusOptions as $value => $label)
-                        <option value="{{ $value }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div class="flex items-end pb-2">
-                <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-700">
-                    <input type="checkbox" wire:model.live="onlyOverrides"
-                           class="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500">
-                    Hanya yang pernah di-override
-                </label>
+            <div class="mt-3 flex items-center justify-between gap-2">
+                @if ($search !== '' || $filterUnitId !== '' || $filterStatus !== '' || $onlyOverrides)
+                    <button type="button" wire:click="resetFilters" class="text-xs font-medium text-brand hover:underline">
+                        Reset semua filter
+                    </button>
+                @else
+                    <span></span>
+                @endif
+                <span wire:loading wire:target="search,filterUnitId,filterStatus,onlyOverrides,resetFilters"
+                      class="text-xs text-ink-muted" role="status">Memuat hasil audit...</span>
             </div>
         </div>
 
-        <div class="mt-4 overflow-x-auto">
+        <div class="overflow-x-auto transition-opacity duration-150" wire:loading.class="opacity-60"
+             wire:target="search,filterUnitId,filterStatus,onlyOverrides,resetFilters">
             <table class="table-base">
                 <thead>
                     <tr>
-                        <th>Kode Batch</th>
-                        <th>Alat / Set</th>
-                        <th>Unit Asal</th>
+                        <th>Kode batch</th>
+                        <th>Alat / set</th>
+                        <th>Unit asal</th>
                         <th>Order</th>
                         <th>Status</th>
                         <th>Diperbarui</th>
@@ -59,20 +74,20 @@
                         <tr wire:key="audit-{{ $batch->id }}">
                             <td>
                                 <a href="{{ route('batches.show', $batch) }}" wire:navigate
-                                   class="font-mono text-xs font-semibold text-teal-700 hover:underline">
+                                   class="font-mono text-xs font-semibold text-brand hover:underline">
                                     {{ $batch->public_code }}
                                 </a>
                             </td>
-                            <td class="font-medium text-slate-900">
+                            <td class="font-medium text-ink-primary">
                                 {{ $batch->displayName() }}
-                                <span class="text-xs font-normal text-slate-500">({{ $batch->displayQuantity() }})</span>
+                                <span class="text-xs font-normal text-ink-muted">({{ $batch->displayQuantity() }})</span>
                             </td>
                             <td>{{ $batch->originUnit->name }}</td>
-                            <td class="font-mono text-xs text-slate-500">
-                                {{ $batch->currentDeliveryOrder?->order_number ?? '—' }}
+                            <td class="font-mono text-xs text-ink-muted">
+                                {{ $batch->currentDeliveryOrder?->order_number ?? '-' }}
                             </td>
                             <td><x-state-pill :state="$status" /></td>
-                            <td class="text-xs text-slate-500">{{ $batch->status_changed_at?->format('d/m/Y H:i') }}</td>
+                            <td class="whitespace-nowrap font-mono text-xs text-ink-muted">{{ $batch->status_changed_at?->format('d/m/Y H:i') }}</td>
                             <td class="text-right">
                                 <div class="inline-flex items-center gap-2">
                                     <a href="{{ route('batches.show', $batch) }}" wire:navigate class="btn-secondary">Jejak</a>
@@ -83,22 +98,34 @@
                             </td>
                         </tr>
                     @empty
-                        <x-empty-state colspan="7" title="Tidak ada batch sesuai filter" />
+                        @if ($search !== '' || $filterUnitId !== '' || $filterStatus !== '' || $onlyOverrides)
+                            <x-empty-state colspan="7"
+                                           title="Tidak ada batch sesuai filter"
+                                           description="Longgarkan kriteria pencarian atau reset filter untuk menampilkan seluruh batch.">
+                                <x-slot:actions>
+                                    <button type="button" wire:click="resetFilters" class="btn-secondary">Reset Filter</button>
+                                </x-slot:actions>
+                            </x-empty-state>
+                        @else
+                            <x-empty-state colspan="7"
+                                           title="Belum ada batch tercatat"
+                                           description="Batch akan tersedia di sini setelah petugas CSSD mendata order dari unit." />
+                        @endif
                     @endforelse
                 </tbody>
             </table>
         </div>
 
         @if ($batches->hasPages())
-            <div class="mt-4">
+            <div class="border-t border-border-hairline p-4">
                 {{ $batches->links() }}
             </div>
         @endif
     </div>
 
-    <div class="card mt-6">
-        <div class="border-b border-slate-200 px-5 py-4">
-            <h2 class="text-sm font-semibold text-slate-900">Riwayat Override Admin Terbaru</h2>
+    <div class="card mt-6 overflow-hidden">
+        <div class="border-b border-border-hairline px-5 py-4">
+            <h2 class="text-base font-semibold text-ink-primary">Riwayat override Admin terbaru</h2>
         </div>
 
         <div class="overflow-x-auto">
@@ -109,37 +136,43 @@
                         <th>Batch</th>
                         <th>Perubahan</th>
                         <th>Admin</th>
-                        <th>Alasan Wajib</th>
+                        <th>Alasan wajib</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($overrideLogs as $log)
                         <tr wire:key="ov-log-{{ $log->id }}">
-                            <td class="text-xs text-slate-500">{{ $log->occurred_at?->format('d/m/Y H:i') }}</td>
+                            <td class="whitespace-nowrap font-mono text-xs text-ink-muted">{{ $log->occurred_at?->format('d/m/Y H:i') }}</td>
                             <td>
                                 <a href="{{ route('batches.show', $log->item_batch_id) }}" wire:navigate
-                                   class="font-mono text-xs font-semibold text-teal-700 hover:underline">
+                                   class="font-mono text-xs font-semibold text-brand hover:underline">
                                     {{ $log->itemBatch?->public_code }}
                                 </a>
                             </td>
                             <td class="text-xs">
-                                {{ $log->from_status?->label() }} &rarr; <x-state-pill :state="$log->to_status" />
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="text-ink-muted">{{ $log->from_status?->label() }}</span>
+                                    <span class="text-ink-muted" aria-hidden="true">/</span>
+                                    <x-state-pill :state="$log->to_status" />
+                                </div>
                             </td>
-                            <td class="text-xs text-slate-700">{{ $log->actorName() }}</td>
-                            <td class="text-xs text-slate-700">{{ $log->note }}</td>
+                            <td class="text-xs text-ink-secondary">{{ $log->actorName() }}</td>
+                            <td class="text-xs text-ink-primary">{{ $log->note }}</td>
                         </tr>
                     @empty
-                        <x-empty-state colspan="5" title="Belum ada riwayat override Admin" />
+                        <x-empty-state colspan="5"
+                                       title="Belum ada riwayat override Admin"
+                                       description="Semua koreksi status manual oleh Admin akan tercatat permanen di tabel ini." />
                     @endforelse
                 </tbody>
             </table>
         </div>
     </div>
 
-    <x-modal :show="$showOverrideModal" :title="'Override Status — ' . $overrideBatchCode">
-        <form wire:submit="applyOverride" class="space-y-4">
-            <div class="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
-                Koreksi manual melewati state machine biasa dan tercatat permanen sebagai audit override.
+    <x-modal :show="$showOverrideModal" :title="'Override Status: ' . $overrideBatchCode">
+        <form wire:submit="applyOverride" id="override-form" class="space-y-4">
+            <div class="rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
+                Koreksi manual melewati alur scan biasa dan tercatat permanen sebagai audit override.
             </div>
 
             <div>
@@ -149,21 +182,24 @@
                         <option value="{{ $value }}">{{ $label }}</option>
                     @endforeach
                 </select>
-                @error('targetStatus') <p class="field-error">{{ $message }}</p> @enderror
+                @error('targetStatus') <p class="field-error" role="alert">{{ $message }}</p> @enderror
             </div>
 
             <div>
                 <label for="ov-reason" class="field-label">Alasan Override (Wajib)</label>
                 <textarea id="ov-reason" wire:model="overrideReason" rows="3"
-                          placeholder="Jelaskan alasan koreksi (mis. alat ditemukan di ruang bedah / dinyatakan hilang saat stock opname)"
+                          placeholder="Jelaskan alasan koreksi (mis. alat ditemukan di ruang bedah atau hilang saat stock opname)"
                           class="field-input"></textarea>
-                @error('overrideReason') <p class="field-error">{{ $message }}</p> @enderror
-            </div>
-
-            <div class="flex justify-end gap-2 pt-2">
-                <button type="button" wire:click="closeModal" class="btn-secondary">Batal</button>
-                <button type="submit" class="btn-danger">Simpan Override</button>
+                @error('overrideReason') <p class="field-error" role="alert">{{ $message }}</p> @enderror
             </div>
         </form>
+
+        <x-slot:footer>
+            <button type="button" wire:click="closeModal" class="btn-secondary">Batal</button>
+            <button type="submit" form="override-form" class="btn-danger" wire:loading.attr="disabled" wire:target="applyOverride">
+                <span wire:loading.remove wire:target="applyOverride">Simpan Override</span>
+                <span wire:loading wire:target="applyOverride">Menyimpan...</span>
+            </button>
+        </x-slot:footer>
     </x-modal>
 </div>

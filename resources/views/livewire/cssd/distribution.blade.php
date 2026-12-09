@@ -1,75 +1,81 @@
 <div>
     <x-page-header title="Distribusi Alat Steril"
-                   subtitle="Pilih batch berstatus Steril — Tersimpan untuk diambil unit atau diantar CSSD." />
+                   subtitle="Pilih batch berstatus Steril (Tersimpan) untuk diambil unit atau diantar CSSD" />
 
     @if ($feedbackError)
-        <div class="mb-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div role="alert" class="mb-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
             {{ $feedbackError }}
         </div>
     @endif
 
     <div class="grid gap-6 lg:grid-cols-3">
         <div class="space-y-5 lg:col-span-2">
-            <div class="card p-5">
-                <div class="flex flex-wrap items-end justify-between gap-4">
-                    <div class="min-w-56 flex-1">
-                        <label for="dist-unit" class="field-label">Unit Tujuan</label>
-                        <select id="dist-unit" wire:model.live="unitId" class="field-input">
-                            <option value="">— Pilih Unit —</option>
-                            @foreach ($units as $unit)
-                                <option value="{{ $unit->id }}">
-                                    {{ $unit->name }} ({{ $unit->sterile_ready_count }} batch steril siap)
-                                </option>
-                            @endforeach
-                        </select>
-                        @error('unitId') <p class="field-error">{{ $message }}</p> @enderror
+            <div class="card overflow-hidden">
+                <div class="border-b border-border-hairline p-5">
+                    <div class="flex flex-wrap items-end justify-between gap-3">
+                        <div class="w-full sm:min-w-56 sm:flex-1">
+                            <label for="dist-unit" class="field-label">Unit Tujuan</label>
+                            <select id="dist-unit" wire:model.live="unitId" class="field-input">
+                                <option value="">Pilih unit tujuan</option>
+                                @foreach ($units as $unit)
+                                    <option value="{{ $unit->id }}">
+                                        {{ $unit->name }} ({{ $unit->sterile_ready_count }} batch steril siap)
+                                    </option>
+                                @endforeach
+                            </select>
+                            @error('unitId') <p class="field-error" role="alert">{{ $message }}</p> @enderror
+                        </div>
+
+                        @if ($readyBatches->isNotEmpty())
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" wire:click="selectAllForUnit" class="btn-secondary">Pilih Semua</button>
+                                @if ($selectedBatchIds !== [])
+                                    <button type="button" wire:click="clearSelection" class="btn-secondary">Kosongkan</button>
+                                @endif
+                            </div>
+                        @endif
                     </div>
 
-                    @if ($readyBatches->isNotEmpty())
-                        <div class="flex gap-2">
-                            <button type="button" wire:click="selectAllForUnit" class="btn-secondary">Pilih Semua</button>
-                            @if ($selectedBatchIds !== [])
-                                <button type="button" wire:click="clearSelection" class="btn-secondary">Kosongkan</button>
-                            @endif
-                        </div>
-                    @endif
+                    @error('selectedBatchIds') <p class="field-error mt-2" role="alert">{{ $message }}</p> @enderror
+                    <div wire:loading wire:target="unitId" class="mt-2 text-xs text-ink-muted" role="status">Memuat daftar batch steril...</div>
                 </div>
 
-                @error('selectedBatchIds') <p class="field-error mt-2">{{ $message }}</p> @enderror
-
-                <div class="mt-4 overflow-x-auto">
+                <div class="overflow-x-auto transition-opacity duration-150" wire:loading.class="opacity-60" wire:target="unitId">
                     <table class="table-base">
                         <thead>
                             <tr>
-                                <th class="w-10">Pilih</th>
-                                <th>Kode Label</th>
-                                <th>Alat / Set</th>
+                                <th class="w-12">Pilih</th>
+                                <th>Kode label</th>
+                                <th>Alat / set</th>
                                 <th>Jumlah</th>
-                                <th>Order Asal</th>
-                                <th>Steril Sejak</th>
+                                <th>Order asal</th>
+                                <th>Steril sejak</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse ($readyBatches as $batch)
                                 <tr wire:key="ready-{{ $batch->id }}">
                                     <td>
-                                        <input type="checkbox"
-                                               value="{{ $batch->id }}"
-                                               wire:model.live="selectedBatchIds"
-                                               class="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500">
+                                        <label class="inline-flex min-h-11 min-w-11 items-center justify-center">
+                                            <input type="checkbox"
+                                                   value="{{ $batch->id }}"
+                                                   wire:model.live="selectedBatchIds"
+                                                   aria-label="Pilih batch {{ $batch->public_code }}"
+                                                   class="h-4 w-4 rounded border-border-control text-brand focus:ring-brand">
+                                        </label>
                                     </td>
                                     <td>
                                         <a href="{{ route('batches.show', $batch) }}" wire:navigate
-                                           class="font-mono text-xs font-semibold text-teal-700 hover:underline">
+                                           class="font-mono text-xs font-semibold text-brand hover:underline">
                                             {{ $batch->public_code }}
                                         </a>
                                     </td>
-                                    <td class="font-medium text-slate-900">{{ $batch->displayName() }}</td>
+                                    <td class="font-medium text-ink-primary">{{ $batch->displayName() }}</td>
                                     <td>{{ $batch->displayQuantity() }}</td>
-                                    <td class="font-mono text-xs text-slate-500">
-                                        {{ $batch->currentDeliveryOrder?->order_number ?? '—' }}
+                                    <td class="font-mono text-xs text-ink-muted">
+                                        {{ $batch->currentDeliveryOrder?->order_number ?? '-' }}
                                     </td>
-                                    <td class="text-xs text-slate-500">
+                                    <td class="whitespace-nowrap font-mono text-xs text-ink-muted">
                                         {{ $batch->status_changed_at?->format('d/m H:i') }}
                                     </td>
                                 </tr>
@@ -86,11 +92,11 @@
 
         <div>
             <form wire:submit="dispatchPickup" class="card space-y-4 p-5">
-                <h2 class="text-sm font-semibold text-slate-900">Buat Dokumen Distribusi</h2>
+                <h2 class="text-base font-semibold text-ink-primary">Buat dokumen distribusi</h2>
 
-                <div class="rounded-lg bg-slate-50 px-3.5 py-2.5 text-sm">
-                    <span class="text-slate-500">Batch dipilih:</span>
-                    <span class="font-semibold text-slate-900">{{ count($selectedBatchIds) }}</span>
+                <div class="flex items-center justify-between rounded-lg border border-border-hairline bg-surface-subtle px-3.5 py-2.5 text-sm">
+                    <span class="text-ink-secondary">Batch dipilih</span>
+                    <span class="stat-num font-semibold text-ink-primary">{{ count($selectedBatchIds) }}</span>
                 </div>
 
                 <div>
@@ -100,74 +106,79 @@
                             <option value="{{ $value }}">{{ $label }}</option>
                         @endforeach
                     </select>
-                    @error('deliveryMethod') <p class="field-error">{{ $message }}</p> @enderror
+                    @error('deliveryMethod') <p class="field-error" role="alert">{{ $message }}</p> @enderror
                 </div>
 
                 <div>
                     <label for="dist-notes" class="field-label">Catatan (opsional)</label>
                     <textarea id="dist-notes" wire:model="notes" rows="3"
-                              placeholder="Mis. Diantar perawat piket / box sterilisasi #2"
+                              placeholder="Contoh: Diantar perawat piket atau box sterilisasi #2"
                               class="field-input"></textarea>
-                    @error('notes') <p class="field-error">{{ $message }}</p> @enderror
+                    @error('notes') <p class="field-error" role="alert">{{ $message }}</p> @enderror
                 </div>
 
                 <button type="submit"
                         class="btn-primary w-full"
+                        wire:loading.attr="disabled"
+                        wire:target="dispatchPickup"
                         @disabled($selectedBatchIds === [])>
-                    Kirim &amp; Beri Notifikasi Unit
+                    <span wire:loading.remove wire:target="dispatchPickup">Kirim &amp; Beri Notifikasi Unit</span>
+                    <span wire:loading wire:target="dispatchPickup">Membuat dokumen...</span>
                 </button>
             </form>
         </div>
     </div>
 
-    <div class="card mt-6">
-        <div class="border-b border-slate-200 px-5 py-4">
-            <h2 class="text-sm font-semibold text-slate-900">Riwayat Distribusi</h2>
+    <div class="card mt-6 overflow-hidden">
+        <div class="border-b border-border-hairline px-5 py-4">
+            <h2 class="text-base font-semibold text-ink-primary">Riwayat distribusi</h2>
         </div>
 
         <div class="overflow-x-auto">
             <table class="table-base">
                 <thead>
                     <tr>
-                        <th>No. Pickup</th>
+                        <th>No. pickup</th>
                         <th>Unit</th>
                         <th>Metode</th>
-                        <th>Jumlah Batch</th>
+                        <th>Jumlah batch</th>
                         <th>Status</th>
-                        <th>Dikirim Oleh</th>
-                        <th>Diterima Oleh</th>
+                        <th>Dikirim oleh</th>
+                        <th>Diterima oleh</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($pickups as $pickup)
                         <tr wire:key="pickup-{{ $pickup->id }}">
-                            <td class="font-mono text-xs font-semibold text-slate-800">{{ $pickup->pickup_number }}</td>
-                            <td class="font-medium text-slate-900">{{ $pickup->unit->name }}</td>
+                            <td class="font-mono text-xs font-semibold text-ink-primary">{{ $pickup->pickup_number }}</td>
+                            <td class="font-medium text-ink-primary">{{ $pickup->unit->name }}</td>
                             <td>{{ $pickup->delivery_method->label() }}</td>
                             <td>{{ $pickup->batches_count }} batch</td>
                             <td><x-state-pill :state="$pickup->status" /></td>
-                            <td class="text-xs text-slate-500">
-                                {{ $pickup->dispatchedBy?->name ?? '—' }}<br>
-                                {{ $pickup->dispatched_at->format('d/m/Y H:i') }}
+                            <td class="text-xs text-ink-secondary">
+                                {{ $pickup->dispatchedBy?->name ?? '-' }}<br>
+                                <span class="font-mono text-ink-muted">{{ $pickup->dispatched_at->format('d/m/Y H:i') }}</span>
                             </td>
-                            <td class="text-xs text-slate-500">
+                            <td class="text-xs text-ink-secondary">
                                 @if ($pickup->confirmed_at)
                                     {{ $pickup->receiver_name ?: $pickup->confirmedBy?->name }}<br>
-                                    {{ $pickup->confirmed_at->format('d/m/Y H:i') }}
+                                    <span class="font-mono text-ink-muted">{{ $pickup->confirmed_at->format('d/m/Y H:i') }}</span>
                                 @else
-                                    —
+                                    <span class="text-ink-muted">-</span>
                                 @endif
                             </td>
                         </tr>
                     @empty
-                        <x-empty-state colspan="7" title="Belum ada dokumen distribusi" />
+                        <x-empty-state colspan="7"
+                                       title="Belum ada dokumen distribusi"
+                                       description="Dokumen pengambilan atau pengantaran alat steril akan tercatat di sini." />
                     @endforelse
                 </tbody>
             </table>
         </div>
 
         @if ($pickups->hasPages())
-            <div class="border-t border-slate-200 px-5 py-3">
+            <div class="border-t border-border-hairline px-5 py-3">
                 {{ $pickups->links() }}
             </div>
         @endif

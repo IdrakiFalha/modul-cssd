@@ -46,6 +46,13 @@ class ItemManager extends Component
         $this->resetPage();
     }
 
+    public function resetFilters(): void
+    {
+        $this->search = '';
+        $this->filterSensitivity = '';
+        $this->resetPage();
+    }
+
     public function create(): void
     {
         $this->resetForm();
@@ -90,7 +97,7 @@ class ItemManager extends Component
         session()->flash('status', 'Data alat berhasil disimpan.');
     }
 
-    /** Katalog alat hanya dinonaktifkan, tidak dihapus — riwayat lama tetap terbaca. */
+    /** Katalog alat hanya dinonaktifkan agar riwayat lama tetap terbaca. */
     public function toggleActive(int $id): void
     {
         $item = Item::findOrFail($id);

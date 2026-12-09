@@ -12,8 +12,7 @@ use Livewire\Attributes\Validate;
 use Livewire\Component;
 
 /**
- * Login-only. Tidak ada registrasi mandiri — akun dibuat oleh Admin,
- * sesuai kebijakan sistem informasi rumah sakit.
+ * Login khusus akun internal; pendaftaran akun dilakukan oleh Admin.
  */
 #[Layout('layouts.guest')]
 class Login extends Component

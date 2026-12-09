@@ -18,8 +18,8 @@ enum PickupStatus: string
     public function colorClasses(): string
     {
         return match ($this) {
-            self::PendingConfirmation => 'bg-amber-50 text-amber-700 ring-amber-200',
-            self::Confirmed => 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+            self::PendingConfirmation => 'bg-amber-50 text-amber-900 ring-amber-300',
+            self::Confirmed => 'bg-emerald-50 text-emerald-900 ring-emerald-300',
         };
     }
 

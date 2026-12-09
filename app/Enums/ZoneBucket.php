@@ -30,10 +30,10 @@ enum ZoneBucket: string
     public function colorClasses(): string
     {
         return match ($this) {
-            self::Dirty => 'bg-red-50 text-red-700 ring-red-200',
-            self::Clean => 'bg-sky-50 text-sky-700 ring-sky-200',
-            self::Sterile => 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-            self::Inactive => 'bg-slate-100 text-slate-500 ring-slate-200',
+            self::Dirty => 'bg-amber-50 text-amber-900 ring-amber-300',
+            self::Clean => 'bg-sky-50 text-sky-900 ring-sky-300',
+            self::Sterile => 'bg-teal-50 text-teal-900 ring-teal-300',
+            self::Inactive => 'bg-slate-100 text-slate-700 ring-slate-300',
         };
     }
 

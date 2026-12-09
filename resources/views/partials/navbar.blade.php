@@ -28,88 +28,124 @@
     };
 @endphp
 
-<nav x-data="{ open: false }" class="border-b border-slate-200 bg-white shadow-sm">
+<header x-data="{ open: false }"
+        @keydown.escape.window="open = false"
+        class="border-b border-border-hairline bg-surface-card print:hidden">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div class="flex h-16 items-center justify-between gap-4">
-            <div class="flex min-w-0 items-center gap-6">
-                <a href="{{ route($user->role->homeRoute()) }}" class="flex shrink-0 items-center gap-2">
-                    <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-600 text-sm font-bold text-white">CS</span>
-                    <span class="hidden text-sm font-semibold leading-tight text-slate-900 xl:block">
-                        SIM Alat CSSD<br>
-                        <span class="text-xs font-normal text-slate-500">RS Kemenkes Surabaya</span>
+        <div class="flex min-h-16 items-center justify-between gap-3 py-2">
+            <div class="flex min-w-0 items-center gap-4 xl:gap-6">
+                <a href="{{ route($user->role->homeRoute()) }}" wire:navigate
+                   class="flex shrink-0 items-center gap-3 rounded-lg py-1">
+                    <x-brand-logo variant="nav" :priority="true" />
+                    <span class="hidden border-l border-border-hairline pl-3 text-sm font-medium leading-tight text-ink-primary xl:block">
+                        SIM Alat CSSD
+                        <span class="block text-xs font-normal text-ink-muted">Pelacakan Sterilisasi</span>
                     </span>
                 </a>
 
-                <div class="hidden items-center gap-0.5 lg:flex">
+                <nav aria-label="Navigasi utama" class="hidden items-center gap-1 lg:flex">
                     @foreach ($nav as $link)
+                        @php
+                            $isActive = request()->routeIs($link['route']);
+                        @endphp
                         <a href="{{ route($link['route']) }}" wire:navigate
+                           @if ($isActive) aria-current="page" @endif
                            @class([
-                               'whitespace-nowrap rounded-md px-2.5 py-2 text-sm font-medium transition',
-                               'bg-teal-50 text-teal-700' => request()->routeIs($link['route']),
-                               'text-slate-600 hover:bg-slate-100 hover:text-slate-900' => ! request()->routeIs($link['route']),
+                               'relative inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 py-2 text-sm transition-colors duration-150',
+                               'bg-brand-tint font-semibold text-brand-ink ring-1 ring-inset ring-teal-300/80' => $isActive,
+                               'font-medium text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary' => ! $isActive,
                            ])>
                             {{ $link['label'] }}
                         </a>
                     @endforeach
-                </div>
+                </nav>
             </div>
 
-            <div class="flex shrink-0 items-center gap-3">
+            <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+                @php
+                    $notifActive = request()->routeIs('notifications');
+                @endphp
                 <a href="{{ route('notifications') }}" wire:navigate
-                   title="Notifikasi"
+                   aria-label="{{ $unreadNotifications > 0 ? 'Notifikasi, ' . $unreadNotifications . ' belum dibaca' : 'Notifikasi' }}"
+                   @if ($notifActive) aria-current="page" @endif
                    @class([
-                       'relative inline-flex items-center rounded-md border px-2.5 py-1.5 text-sm font-medium transition',
-                       'border-teal-300 bg-teal-50 text-teal-700' => request()->routeIs('notifications'),
-                       'border-slate-300 text-slate-700 hover:bg-slate-50' => ! request()->routeIs('notifications'),
+                       'relative inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-sm font-medium transition-colors duration-150',
+                       'border-teal-400 bg-brand-tint text-brand-ink' => $notifActive,
+                       'border-border-control bg-white text-ink-primary hover:bg-surface-subtle' => ! $notifActive,
                    ])>
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"
                               d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
                     </svg>
                     @if ($unreadNotifications > 0)
-                        <span class="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-teal-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                        <span class="stat-num inline-flex min-w-5 items-center justify-center rounded-md bg-brand px-1.5 py-0.5 text-xs font-medium text-white">
                             {{ $unreadNotifications }}
                         </span>
                     @endif
                 </a>
 
                 <div class="hidden text-right sm:block">
-                    <div class="text-sm font-medium text-slate-900">{{ $user->name }}</div>
-                    <div class="text-xs text-slate-500">
-                        {{ $user->role->label() }}@if ($user->unit) &middot; {{ $user->unit->name }} @endif
+                    <div class="text-sm font-medium text-ink-primary">{{ $user->name }}</div>
+                    <div class="text-xs text-ink-muted">
+                        {{ $user->role->label() }}@if ($user->unit) · {{ $user->unit->name }} @endif
                     </div>
                 </div>
 
-                <form method="POST" action="{{ route('logout') }}">
+                <form method="POST" action="{{ route('logout') }}" class="hidden sm:block">
                     @csrf
-                    <button type="submit"
-                            class="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50">
+                    <button type="submit" class="btn-secondary !px-3.5">
                         Keluar
                     </button>
                 </form>
 
-                <button type="button" @click="open = !open"
-                        class="rounded-md p-2 text-slate-500 hover:bg-slate-100 lg:hidden">
-                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                <button type="button"
+                        @click="open = !open"
+                        :aria-expanded="open.toString()"
+                        aria-controls="mobile-nav-menu"
+                        class="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border-control bg-white px-3 py-2 text-sm font-medium text-ink-primary transition-colors duration-150 hover:bg-surface-subtle lg:hidden">
+                    <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path x-show="!open" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 6h16M4 12h16M4 18h16"/>
+                        <path x-show="open" x-cloak stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M6 18L18 6M6 6l12 12"/>
                     </svg>
+                    <span>Menu</span>
                 </button>
             </div>
         </div>
     </div>
 
-    <div x-show="open" x-cloak class="border-t border-slate-200 lg:hidden">
-        <div class="space-y-1 px-4 py-3">
-            @foreach ($nav as $link)
-                <a href="{{ route($link['route']) }}" wire:navigate
-                   @class([
-                       'block rounded-md px-3 py-2 text-sm font-medium',
-                       'bg-teal-50 text-teal-700' => request()->routeIs($link['route']),
-                       'text-slate-600 hover:bg-slate-100' => ! request()->routeIs($link['route']),
-                   ])>
-                    {{ $link['label'] }}
-                </a>
-            @endforeach
+    <div id="mobile-nav-menu" x-show="open" x-cloak class="border-t border-border-hairline bg-surface-card lg:hidden">
+        <div class="space-y-3 px-4 py-4">
+            <div class="rounded-lg border border-border-hairline bg-surface-subtle px-3 py-2.5 sm:hidden">
+                <div class="text-sm font-medium text-ink-primary">{{ $user->name }}</div>
+                <div class="text-xs text-ink-muted">
+                    {{ $user->role->label() }}@if ($user->unit) · {{ $user->unit->name }} @endif
+                </div>
+            </div>
+
+            <nav aria-label="Navigasi mobile" class="space-y-1">
+                @foreach ($nav as $link)
+                    @php
+                        $isActive = request()->routeIs($link['route']);
+                    @endphp
+                    <a href="{{ route($link['route']) }}" wire:navigate
+                       @click="open = false"
+                       @if ($isActive) aria-current="page" @endif
+                       @class([
+                           'flex min-h-11 items-center rounded-lg px-3 py-2 text-sm transition-colors duration-150',
+                           'bg-brand-tint font-semibold text-brand-ink ring-1 ring-inset ring-teal-300/80' => $isActive,
+                           'font-medium text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary' => ! $isActive,
+                       ])>
+                        {{ $link['label'] }}
+                    </a>
+                @endforeach
+            </nav>
+
+            <form method="POST" action="{{ route('logout') }}" class="border-t border-border-hairline pt-3 sm:hidden">
+                @csrf
+                <button type="submit" class="btn-secondary w-full">
+                    Keluar
+                </button>
+            </form>
         </div>
     </div>
-</nav>
+</header>

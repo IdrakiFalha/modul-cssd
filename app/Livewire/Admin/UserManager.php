@@ -49,6 +49,13 @@ class UserManager extends Component
         $this->resetPage();
     }
 
+    public function resetFilters(): void
+    {
+        $this->search = '';
+        $this->filterRole = '';
+        $this->resetPage();
+    }
+
     public function create(): void
     {
         $this->resetForm();
@@ -118,7 +125,7 @@ class UserManager extends Component
         session()->flash('status', 'Data pengguna berhasil disimpan.');
     }
 
-    /** Akun tidak dihapus, hanya dinonaktifkan — jejak audit tindakannya harus tetap utuh. */
+    /** Akun hanya dinonaktifkan agar jejak audit tindakannya tetap utuh. */
     public function toggleActive(int $id): void
     {
         if ($id === auth()->id()) {

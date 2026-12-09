@@ -48,8 +48,8 @@ class OrderIntake extends Component
     }
 
     /**
-     * Mengosongkan pilihan lawan saat jenis baris diganti, agar tidak ada sisa data.
-     * $key bernilai null bila seluruh array lines diganti sekaligus — abaikan kasus itu.
+     * Mengosongkan pilihan lawan saat jenis baris diganti agar tidak ada sisa data.
+     * Nilai $key null saat seluruh array diganti sekaligus, kasus tersebut diabaikan.
      */
     public function updatedLines($value, ?string $key = null): void
     {
