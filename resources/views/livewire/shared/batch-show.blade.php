@@ -4,6 +4,16 @@
         <x-slot:actions>
             <x-state-pill :state="$status->zone()" />
             <x-state-pill :state="$status" />
+            @if (auth()->user()?->isAdmin() || auth()->user()?->isCssdStaff())
+                <a href="{{ route('cssd.labels', ['q' => $batch->public_code]) }}" wire:navigate class="btn-secondary">
+                    Cetak Label
+                </a>
+            @endif
+            @can('override', $batch)
+                <button type="button" wire:click="openOverride" class="btn-secondary">
+                    Koreksi Admin
+                </button>
+            @endcan
         </x-slot:actions>
     </x-page-header>
 
@@ -11,8 +21,16 @@
         <x-cssd-flow-strip :active-stage="$status->flowStage()" />
     </div>
 
+    @if ($feedbackError)
+        <div role="alert" class="mb-5 rounded-xl border border-red-300 bg-red-50 px-5 py-3.5 text-sm text-red-800">
+            {{ $feedbackError }}
+        </div>
+    @endif
+
     @if ($batch->supersessionsAsOld->isNotEmpty())
-        @php($sup = $batch->supersessionsAsOld->first())
+        @php
+            $sup = $batch->supersessionsAsOld->first();
+        @endphp
         <div class="mb-5 rounded-xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-950" role="status">
             <div class="font-semibold">Barcode ini telah diganti ({{ $sup->reason ?: 'Tanpa keterangan' }})</div>
             @if ($sup->newBatch)
@@ -27,6 +45,47 @@
         </div>
     @endif
 
+    @if (! empty($availableTransitions))
+        <div class="card mb-5 p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-semibold text-ink-primary">Aksi tahap &amp; cek kualitas CSSD</h2>
+                    <p class="mt-0.5 text-xs text-ink-secondary">
+                        Pindahkan status batch sesuai hasil pemeriksaan (termasuk kemas ulang atau cuci ulang bila indikator gagal).
+                    </p>
+                </div>
+            </div>
+            <div class="mt-3 flex flex-wrap gap-2">
+                @foreach ($availableTransitions as $target)
+                    @php
+                        $isLoopback = ($status === \App\Enums\ItemBatchStatus::CleanlinessCheckPending && $target === \App\Enums\ItemBatchStatus::Washing)
+                            || ($status === \App\Enums\ItemBatchStatus::SterileCheckPending && in_array($target, [\App\Enums\ItemBatchStatus::Packing, \App\Enums\ItemBatchStatus::Washing], true));
+                        $buttonLabel = match (true) {
+                            $status === \App\Enums\ItemBatchStatus::CleanlinessCheckPending && $target === \App\Enums\ItemBatchStatus::Washing => 'Gagal Cek: Cuci Ulang',
+                            $status === \App\Enums\ItemBatchStatus::CleanlinessCheckPending && $target === \App\Enums\ItemBatchStatus::CleanPendingPack => 'Lolos Cek Kebersihan (Siap Kemas)',
+                            $status === \App\Enums\ItemBatchStatus::SterileCheckPending && $target === \App\Enums\ItemBatchStatus::Packing => 'Gagal Steril: Kemas Ulang',
+                            $status === \App\Enums\ItemBatchStatus::SterileCheckPending && $target === \App\Enums\ItemBatchStatus::Washing => 'Gagal Steril: Cuci Ulang',
+                            $status === \App\Enums\ItemBatchStatus::SterileCheckPending && $target === \App\Enums\ItemBatchStatus::SterileStored => 'Lolos Cek Steril (Masuk Gudang)',
+                            default => 'Pindahkan ke ' . $target->label(),
+                        };
+                    @endphp
+                    <button type="button"
+                            wire:key="move-{{ $target->value }}"
+                            wire:click="moveTo('{{ $target->value }}')"
+                            wire:loading.attr="disabled"
+                            wire:target="moveTo('{{ $target->value }}')"
+                            @if ($isLoopback)
+                                wire:confirm="Kembalikan batch {{ $batch->public_code }} ke tahap {{ $target->label() }}?"
+                            @endif
+                            class="{{ $isLoopback ? 'btn-danger' : 'btn-primary' }}">
+                        <span wire:loading.remove wire:target="moveTo('{{ $target->value }}')">{{ $buttonLabel }}</span>
+                        <span wire:loading wire:target="moveTo('{{ $target->value }}')">Memproses...</span>
+                    </button>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     <div class="grid gap-6 lg:grid-cols-3">
         <div class="space-y-5 lg:col-span-2">
             <div class="card overflow-hidden">
@@ -35,7 +94,7 @@
                 </div>
 
                 <div class="divide-y divide-border-hairline/70">
-                    @forelse ($batch->events as $event)
+                    @forelse ($events as $event)
                         <div wire:key="ev-{{ $event->id }}" class="flex flex-wrap items-start justify-between gap-4 px-5 py-4">
                             <div class="space-y-1">
                                 <div class="flex flex-wrap items-center gap-2 text-sm">
@@ -53,7 +112,7 @@
                                 <div class="text-xs text-ink-secondary">
                                     Oleh <span class="font-medium text-ink-primary">{{ $event->actorName() }}</span>
                                     @if ($event->stationLabel())
-                                        · Stasiun {{ $event->stationLabel() }}
+                                        · {{ $event->stationLabel() }}
                                     @endif
                                     · Input: {{ $event->input_method->label() }}
                                 </div>
@@ -76,7 +135,34 @@
                 </div>
             </div>
 
-            @if ($batch->supersessionsAsNew->isNotEmpty())
+            @if ($lineage->count() > 1)
+                <div class="card p-5">
+                    <h2 class="text-sm font-semibold text-ink-primary">Rantai penggantian barcode</h2>
+                    <p class="mt-0.5 text-xs text-ink-secondary">
+                        Urutan label lama hingga label aktif untuk menelusuri riwayat alat fisik yang sama.
+                    </p>
+                    <ol class="mt-3 flex flex-wrap items-center gap-2">
+                        @foreach ($lineage as $node)
+                            @php
+                                $isCurrent = $node->id === $batch->id;
+                            @endphp
+                            <li wire:key="lin-{{ $node->id }}" class="flex items-center gap-2">
+                                <a href="{{ route('batches.show', $node) }}" wire:navigate
+                                   @class([
+                                       'inline-flex min-h-11 items-center rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition-colors duration-150',
+                                       'border-brand bg-brand-tint text-brand-ink' => $isCurrent,
+                                       'border-border-control bg-surface-subtle text-ink-primary hover:border-brand hover:text-brand' => ! $isCurrent,
+                                   ])>
+                                    {{ $node->public_code }}
+                                </a>
+                                @if (! $loop->last)
+                                    <span class="text-xs text-ink-muted" aria-hidden="true">→</span>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ol>
+                </div>
+            @elseif ($batch->supersessionsAsNew->isNotEmpty())
                 <div class="card p-5">
                     <h2 class="text-sm font-semibold text-ink-primary">Berasal dari barcode sebelumnya</h2>
                     <div class="mt-3 flex flex-wrap gap-2">
@@ -180,4 +266,38 @@
             @endif
         </div>
     </div>
+
+    <x-modal :show="$showOverrideModal" :title="'Koreksi Status Manual: ' . $batch->public_code">
+        <form wire:submit="applyOverride" id="batch-override-form" class="space-y-4">
+            <div class="rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
+                Override melewati aturan stasiun biasa dan dicatat permanen sebagai jejak audit Admin.
+            </div>
+
+            <div>
+                <label for="batch-override-target" class="field-label">Status Tujuan</label>
+                <select id="batch-override-target" wire:model="targetStatus" class="field-input">
+                    @foreach ($statusOptions as $value => $label)
+                        <option value="{{ $value }}">{{ $label }}</option>
+                    @endforeach
+                </select>
+                @error('targetStatus') <p class="field-error" role="alert">{{ $message }}</p> @enderror
+            </div>
+
+            <div>
+                <label for="batch-override-reason" class="field-label">Alasan Koreksi (wajib)</label>
+                <textarea id="batch-override-reason" wire:model="overrideReason" rows="3"
+                          placeholder="Contoh: Salah scan stasiun saat shift malam, status dikembalikan setelah verifikasi fisik."
+                          class="field-input"></textarea>
+                @error('overrideReason') <p class="field-error" role="alert">{{ $message }}</p> @enderror
+            </div>
+        </form>
+
+        <x-slot:footer>
+            <button type="button" wire:click="closeModal" class="btn-secondary">Batal</button>
+            <button type="submit" form="batch-override-form" class="btn-danger" wire:loading.attr="disabled" wire:target="applyOverride">
+                <span wire:loading.remove wire:target="applyOverride">Simpan Override</span>
+                <span wire:loading wire:target="applyOverride">Menyimpan...</span>
+            </button>
+        </x-slot:footer>
+    </x-modal>
 </div>

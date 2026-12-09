@@ -75,9 +75,12 @@ class DistributionAndAuditTest extends TestCase
         foreach ([
             ScanStation::Washing,
             ScanStation::Drying,
-            ScanStation::Packing,
-            ScanStation::Sterilizer,
-            ScanStation::SterileStorage,
+            ScanStation::CleanlinessCheck,
+            ScanStation::CleanlinessPass,
+            ScanStation::Packaging,
+            ScanStation::Sterilizing,
+            ScanStation::SterileCheck,
+            ScanStation::StoragePass,
         ] as $station) {
             $transitions->scan($batch->public_code, $station, $this->cssd, ScanInputMethod::Scanner);
         }
@@ -86,7 +89,7 @@ class DistributionAndAuditTest extends TestCase
     }
 
     #[Test]
-    public function cssd_can_dispatch_sterile_batch_unit_can_confirm_and_mark_in_use(): void
+    public function cssd_can_dispatch_sterile_batch_unit_can_confirm_and_mark_in_use_by_code(): void
     {
         [$order, $batch] = $this->createSterileStoredBatchForIbs();
 
@@ -115,7 +118,7 @@ class DistributionAndAuditTest extends TestCase
             ->call('openConfirm', $pickup->id)
             ->assertForbidden();
 
-        // Unit IBS mengonfirmasi penerimaan dan menandai Sedang Dipakai.
+        // Unit IBS mengonfirmasi penerimaan.
         Livewire::actingAs($this->ibsUser)
             ->test(PickupInbox::class)
             ->call('openConfirm', $pickup->id)
@@ -128,18 +131,70 @@ class DistributionAndAuditTest extends TestCase
         $this->assertSame(ItemBatchStatus::InUnit->value, $batch->refresh()->status);
         $this->assertSame(DeliveryOrderStatus::Completed, $order->refresh()->status);
 
+        // Unit IBS dapat menandai Sedang Dipakai lewat scan/ketik kode label.
         Livewire::actingAs($this->ibsUser)
             ->test(PickupInbox::class)
-            ->call('markInUse', $batch->id)
-            ->assertHasNoErrors();
+            ->set('inUseCode', strtolower($batch->public_code))
+            ->call('markInUseByCode')
+            ->assertSet('inUseFeedback.type', 'success');
 
         $this->assertSame(ItemBatchStatus::InUse->value, $batch->refresh()->status);
     }
 
     #[Test]
-    public function batch_show_policy_isolates_units_and_notification_center_marks_read(): void
+    public function batch_show_supports_cssd_qc_transitions_inline_override_and_unit_isolation(): void
     {
-        [, $batch] = $this->createSterileStoredBatchForIbs();
+        $orders = app(DeliveryOrderService::class);
+        $transitions = app(ItemBatchTransitionService::class);
+
+        $order = $orders->create($this->ibsUser, [
+            'courier_name' => 'Pak Andi',
+            'sent_at' => now(),
+            'box_count' => 1,
+        ]);
+
+        $orders->recordIntake($order, $this->cssd, [
+            ['line_type' => 'individual', 'instrument_set_id' => null, 'item_id' => Item::firstWhere('code', 'ALT-001')->id, 'quantity' => 2, 'notes' => null],
+        ]);
+
+        $batch = $order->itemBatches()->firstOrFail();
+
+        foreach ([
+            ScanStation::Washing,
+            ScanStation::Drying,
+            ScanStation::CleanlinessCheck,
+            ScanStation::CleanlinessPass,
+            ScanStation::Packaging,
+            ScanStation::Sterilizing,
+            ScanStation::SterileCheck,
+        ] as $station) {
+            $transitions->scan($batch->public_code, $station, $this->cssd, ScanInputMethod::Scanner);
+        }
+
+        // CSSD bisa memicu Kemas Ulang dari halaman detail saat gagal cek steril.
+        Livewire::actingAs($this->cssd)
+            ->test(BatchShow::class, ['batch' => $batch])
+            ->call('moveTo', ItemBatchStatus::Packing->value)
+            ->assertHasNoErrors();
+
+        $this->assertSame(ItemBatchStatus::Packing->value, $batch->refresh()->status);
+
+        // Nakes tidak boleh memindahkan tahap CSSD.
+        Livewire::actingAs($this->ibsUser)
+            ->test(BatchShow::class, ['batch' => $batch])
+            ->call('moveTo', ItemBatchStatus::Sterilizing->value)
+            ->assertForbidden();
+
+        // Admin bisa melakukan override langsung dari halaman detail batch.
+        Livewire::actingAs($this->admin)
+            ->test(BatchShow::class, ['batch' => $batch])
+            ->call('openOverride')
+            ->set('targetStatus', ItemBatchStatus::SterileStored->value)
+            ->set('overrideReason', 'Verifikasi fisik ulang di ruang steril')
+            ->call('applyOverride')
+            ->assertHasNoErrors();
+
+        $this->assertSame(ItemBatchStatus::SterileStored->value, $batch->refresh()->status);
 
         app(PickupService::class)->dispatch(
             $this->ibsUser->unit_id,
@@ -156,10 +211,6 @@ class DistributionAndAuditTest extends TestCase
         $this->actingAs($this->igdUser)
             ->get(route('batches.show', $batch))
             ->assertForbidden();
-
-        Livewire::actingAs($this->ibsUser)
-            ->test(BatchShow::class, ['batch' => $batch])
-            ->assertSee($batch->public_code);
 
         Livewire::actingAs($this->ibsUser)
             ->test(NotificationCenter::class)

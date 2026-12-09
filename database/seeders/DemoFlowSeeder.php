@@ -3,7 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\DeliveryMethod;
-use App\Enums\PackageStatus;
+use App\Enums\ItemBatchStatus;
 use App\Enums\ScanInputMethod;
 use App\Enums\ScanStation;
 use App\Enums\UserRole;
@@ -13,7 +13,7 @@ use App\Models\Item;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\DeliveryOrderService;
-use App\Services\PackageTransitionService;
+use App\Services\ItemBatchTransitionService;
 use App\Services\PickupService;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -31,7 +31,7 @@ class DemoFlowSeeder extends Seeder
 
     public function run(
         DeliveryOrderService $orders,
-        PackageTransitionService $transitions,
+        ItemBatchTransitionService $transitions,
         PickupService $pickups,
     ): void {
         $cssd = User::where('role', UserRole::CssdStaff)->firstOrFail();
@@ -57,7 +57,6 @@ class DemoFlowSeeder extends Seeder
                 'notes' => $index === 2 ? 'Mohon didahulukan, jadwal operasi sore.' : null,
             ]);
 
-            // Skenario pertama sengaja dibiarkan menunggu pendataan.
             if ($scenario['stop'] === null) {
                 continue;
             }
@@ -70,38 +69,41 @@ class DemoFlowSeeder extends Seeder
                 'notes' => null,
             ])->all());
 
-            $this->advance($order->fresh(), $scenario['stop'], $cssd, $transitions, $orders, $pickups, $nakes);
+            $this->advance($order->fresh(), $scenario['stop'], $cssd, $transitions, $pickups, $nakes);
         }
 
         $this->command?->info('Data demo alur CSSD berhasil dibuat.');
     }
 
-    /** Mendorong seluruh alat pada satu order sampai tahap yang ditentukan. */
+    /** Mendorong seluruh batch pada satu order sampai tahap yang ditentukan. */
     private function advance(
         DeliveryOrder $order,
         ScanStation|string $stop,
         User $cssd,
-        PackageTransitionService $transitions,
-        DeliveryOrderService $orders,
+        ItemBatchTransitionService $transitions,
         PickupService $pickups,
         User $nakes,
     ): void {
         $sequence = [
-            ScanStation::Washing, ScanStation::Drying, ScanStation::CleanlinessCheck,
-            ScanStation::CleanlinessPass, ScanStation::Packaging, ScanStation::Sterilizing,
-            ScanStation::SterileCheck, ScanStation::StoragePass,
+            ScanStation::Washing,
+            ScanStation::Drying,
+            ScanStation::CleanlinessCheck,
+            ScanStation::CleanlinessPass,
+            ScanStation::Packaging,
+            ScanStation::Sterilizing,
+            ScanStation::SterileCheck,
+            ScanStation::StoragePass,
         ];
 
         $goesAllTheWay = $stop === 'delivered';
 
         foreach ($sequence as $station) {
-            foreach ($order->packages as $package) {
-                $transitions->transition(
-                    $package,
-                    $station->targetStatus(),
+            foreach ($order->itemBatches as $batch) {
+                $transitions->scan(
+                    $batch->public_code,
+                    $station,
                     $cssd,
-                    ScanInputMethod::HidScanner,
-                    $station->label(),
+                    ScanInputMethod::Scanner,
                 );
             }
 
@@ -110,33 +112,23 @@ class DemoFlowSeeder extends Seeder
             }
         }
 
-        $orders->syncStatus($order->fresh(), $cssd);
-
         if (! $goesAllTheWay) {
             return;
         }
 
         $pickup = $pickups->dispatch(
-            staff: $cssd,
             unitId: $order->origin_unit_id,
-            packageIds: $order->packages->pluck('id')->all(),
+            batchIds: $order->itemBatches->pluck('id')->all(),
             method: DeliveryMethod::DirectDelivery,
-            receiverName: $nakes->name,
+            actor: $cssd,
         );
 
-        $pickups->confirmReceipt($pickup, $nakes);
+        $pickups->confirmReceipt($pickup, $nakes, $nakes->name);
 
-        // Satu alat ditandai sedang dipakai agar zona "Di Unit" ada isinya.
-        $first = $order->packages()->where('status', PackageStatus::PickedUp)->first();
+        $first = $order->itemBatches()->where('status', ItemBatchStatus::InUnit->value)->first();
 
         if ($first) {
-            $transitions->transition(
-                $first,
-                PackageStatus::InUse,
-                $nakes,
-                ScanInputMethod::QrCamera,
-                'Penandaan Pemakaian Unit',
-            );
+            $pickups->markInUse($first, $nakes, 'Digunakan untuk tindakan rutin unit.');
         }
     }
 }

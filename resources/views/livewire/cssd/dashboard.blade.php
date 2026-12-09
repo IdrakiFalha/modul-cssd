@@ -22,32 +22,52 @@
     @endif
 
     <x-cssd-flow-strip :counts="$flowCounts" :notes="[
-        'dirty' => $dirtyCount . ' batch masuk, cuci, atau pengeringan',
-        'clean' => $cleanCount . ' batch pengemasan atau sterilisasi',
+        'dirty' => $dirtyCount . ' batch masuk, cuci, pengeringan, atau cek kebersihan',
+        'clean' => $cleanCount . ' batch siap kemas, pengemasan, sterilisasi, atau cek steril',
         'sterile' => $sterileStoredCount . ' siap distribusi · ' . $pendingPickupsCount . ' pickup menunggu unit',
         'unit' => 'Tercatat diterima dan dipakai unit',
     ]" />
 
-    <div class="card mt-5 p-5">
+    <div class="card mt-5 space-y-4 p-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-base font-semibold text-ink-primary">Stasiun scan cepat</h2>
             <span class="text-xs text-ink-muted">Pilih stasiun kerja untuk langsung memindai label QR</span>
         </div>
-        <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            @foreach ($stations as $station)
-                <a href="{{ route('cssd.scan', ['stasiun' => $station->value]) }}" wire:navigate
-                   class="flex min-h-11 flex-col justify-between rounded-lg border border-border-hairline bg-surface-card p-3.5 transition-colors duration-150 hover:border-brand hover:bg-brand-tint/40">
-                    <div>
-                        <div class="flex items-start justify-between gap-2">
-                            <span class="text-sm font-semibold text-ink-primary">{{ $station->label() }}</span>
+
+        <div>
+            <div class="mb-2 text-xs font-semibold text-ink-secondary">Zona Kotor</div>
+            <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                @foreach ($dirtyStations as $station)
+                    <a href="{{ route('cssd.scan', ['stasiun' => $station->value]) }}" wire:navigate
+                       class="flex min-h-11 flex-col justify-between rounded-lg border border-border-hairline bg-surface-card p-3.5 transition-colors duration-150 hover:border-brand hover:bg-brand-tint/40">
+                        <div>
+                            <div class="text-sm font-semibold text-ink-primary">{{ $station->label() }}</div>
+                            <p class="mt-1 text-xs text-ink-secondary">{{ $station->description() }}</p>
                         </div>
-                        <p class="mt-1 text-xs text-ink-secondary">{{ $station->description() }}</p>
-                    </div>
-                    <div class="mt-2.5">
-                        <x-state-pill :state="$station->zone()" />
-                    </div>
-                </a>
-            @endforeach
+                        <div class="mt-2.5">
+                            <x-state-pill :state="$station->zone()" />
+                        </div>
+                    </a>
+                @endforeach
+            </div>
+        </div>
+
+        <div>
+            <div class="mb-2 text-xs font-semibold text-ink-secondary">Zona Bersih &amp; Steril</div>
+            <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+                @foreach ($cleanStations as $station)
+                    <a href="{{ route('cssd.scan', ['stasiun' => $station->value]) }}" wire:navigate
+                       class="flex min-h-11 flex-col justify-between rounded-lg border border-border-hairline bg-surface-card p-3.5 transition-colors duration-150 hover:border-brand hover:bg-brand-tint/40">
+                        <div>
+                            <div class="text-sm font-semibold text-ink-primary">{{ $station->label() }}</div>
+                            <p class="mt-1 text-xs text-ink-secondary">{{ $station->description() }}</p>
+                        </div>
+                        <div class="mt-2.5">
+                            <x-state-pill :state="$station->zone()" />
+                        </div>
+                    </a>
+                @endforeach
+            </div>
         </div>
     </div>
 

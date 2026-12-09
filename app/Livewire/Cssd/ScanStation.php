@@ -2,9 +2,11 @@
 
 namespace App\Livewire\Cssd;
 
+use App\Enums\ItemBatchStatus;
 use App\Enums\ScanInputMethod;
 use App\Enums\ScanStation as Station;
 use App\Exceptions\InvalidTransitionException;
+use App\Models\ItemBatch;
 use App\Services\ItemBatchTransitionService;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -15,7 +17,7 @@ use Livewire\Component;
  */
 class ScanStation extends Component
 {
-    private const RECENT_LIMIT = 8;
+    private const RECENT_LIMIT = 15;
 
     #[Url(as: 'stasiun', keep: false)]
     public string $station = '';
@@ -36,6 +38,12 @@ class ScanStation extends Component
     public function selectStation(string $value): void
     {
         $this->station = Station::tryFrom($value)?->value ?? '';
+        $this->feedback = null;
+    }
+
+    public function clearRecent(): void
+    {
+        $this->recent = [];
         $this->feedback = null;
     }
 
@@ -99,9 +107,28 @@ class ScanStation extends Component
 
     public function render()
     {
+        $current = Station::tryFrom($this->station);
+
+        $waitingCount = 0;
+        $atStationCount = 0;
+
+        if ($current) {
+            $expectedValues = array_map(
+                fn (ItemBatchStatus $s) => $s->value,
+                $current->expectedFromStatuses(),
+            );
+
+            $waitingCount = ItemBatch::query()->whereIn('status', $expectedValues)->count();
+            $atStationCount = ItemBatch::query()->where('status', $current->targetStatus()->value)->count();
+        }
+
         return view('livewire.cssd.scan-station', [
             'stations' => Station::cases(),
-            'current' => Station::tryFrom($this->station),
+            'dirtyStations' => Station::dirtyZoneStations(),
+            'cleanStations' => Station::cleanAndSterileStations(),
+            'current' => $current,
+            'waitingCount' => $waitingCount,
+            'atStationCount' => $atStationCount,
         ]);
     }
 }

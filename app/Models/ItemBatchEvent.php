@@ -12,7 +12,7 @@ use RuntimeException;
 
 /**
  * Jejak audit per batch: alat terakhir ada di mana, jam berapa, dipindai siapa.
- * Append-only — baris yang sudah tertulis tidak boleh diubah atau dihapus,
+ * Append-only: baris yang sudah tertulis tidak boleh diubah atau dihapus,
  * karena inilah bukti saat menelusuri alat yang hilang.
  */
 #[Fillable([
@@ -64,11 +64,27 @@ class ItemBatchEvent extends Model
         return $this->actor?->name ?? 'Sistem';
     }
 
-    /** Nama stasiun bila event ini berasal dari scan; null untuk event non-stasiun. */
+    /** Nama stasiun atau konteks proses untuk tampilan jejak audit. */
     public function stationLabel(): ?string
     {
-        return $this->station_context
-            ? (ScanStation::tryFrom($this->station_context)?->label() ?? $this->station_context)
-            : null;
+        if (! $this->station_context) {
+            return null;
+        }
+
+        $station = ScanStation::tryFrom($this->station_context);
+
+        if ($station) {
+            return $station->label();
+        }
+
+        return match ($this->station_context) {
+            'intake' => 'Pendataan CSSD',
+            'detail_batch' => 'Aksi Tahap Detail Batch',
+            'distribution' => 'Distribusi CSSD',
+            'unit_receipt' => 'Konfirmasi Terima Unit',
+            'unit_in_use' => 'Pemakaian di Unit',
+            'admin_override' => 'Koreksi Manual Admin',
+            default => $this->station_context,
+        };
     }
 }

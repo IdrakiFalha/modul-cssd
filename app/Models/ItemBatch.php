@@ -104,6 +104,35 @@ class ItemBatch extends Model
             ?? ucfirst(str_replace('_', ' ', (string) $this->status));
     }
 
+    /**
+     * Menelusuri seluruh rantai penggantian barcode ke belakang untuk audit
+     * riwayat satu alat fisik lintas beberapa penggantian label.
+     *
+     * @return \Illuminate\Support\Collection<int, self>
+     */
+    public function lineage(): \Illuminate\Support\Collection
+    {
+        $chain = collect([$this]);
+        $current = $this;
+        $visited = [$this->id => true];
+
+        for ($i = 0; $i < 50; $i++) {
+            $previous = self::query()
+                ->whereHas('supersessionsAsOld', fn (Builder $q) => $q->where('new_item_batch_id', $current->id))
+                ->first();
+
+            if (! $previous || isset($visited[$previous->id])) {
+                break;
+            }
+
+            $visited[$previous->id] = true;
+            $chain->prepend($previous);
+            $current = $previous;
+        }
+
+        return $chain;
+    }
+
     public function scopeActive(Builder $query): void
     {
         $query->whereNotIn('status', ['superseded', 'lost', 'retired']);

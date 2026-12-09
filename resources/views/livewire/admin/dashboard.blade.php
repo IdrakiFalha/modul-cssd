@@ -8,8 +8,8 @@
     </x-page-header>
 
     <x-cssd-flow-strip :counts="$flowCounts" :notes="[
-        'dirty' => 'Masuk CSSD, cuci, pengeringan',
-        'clean' => 'Inspeksi, pengemasan, sterilisasi',
+        'dirty' => 'Masuk CSSD, cuci, pengeringan, cek kebersihan',
+        'clean' => 'Siap kemas, pengemasan, sterilisasi, cek steril',
         'sterile' => 'Tersimpan steril dan siap distribusi',
         'unit' => 'Diterima dan sedang dipakai unit',
     ]" />

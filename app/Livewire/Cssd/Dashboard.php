@@ -67,6 +67,8 @@ class Dashboard extends Component
             'pendingPickupsCount' => Pickup::pendingConfirmation()->count(),
             'flowCounts' => $flowCounts,
             'stations' => ScanStation::cases(),
+            'dirtyStations' => ScanStation::dirtyZoneStations(),
+            'cleanStations' => ScanStation::cleanAndSterileStations(),
             'awaitingOrders' => $awaitingOrders,
             'recentEvents' => $recentEvents,
         ]);

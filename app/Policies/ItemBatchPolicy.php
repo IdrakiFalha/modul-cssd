@@ -30,6 +30,11 @@ class ItemBatchPolicy
         return $user->isNakes() && $user->unit_id !== null && $user->unit_id === $batch->origin_unit_id;
     }
 
+    public function transition(User $user, ItemBatch $batch): bool
+    {
+        return $user->isAdmin() || $user->isCssdStaff();
+    }
+
     public function override(User $user, ItemBatch $batch): bool
     {
         return $user->isAdmin();

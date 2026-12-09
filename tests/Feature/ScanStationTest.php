@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\DeliveryOrderStatus;
 use App\Enums\ItemBatchStatus;
 use App\Enums\ScanInputMethod;
 use App\Enums\ScanStation;
@@ -87,14 +88,25 @@ class ScanStationTest extends TestCase
     {
         $this->assertTrue(ItemBatchStatus::ReturnedDirty->canTransitionTo(ItemBatchStatus::Washing));
         $this->assertFalse(ItemBatchStatus::ReturnedDirty->canTransitionTo(ItemBatchStatus::Packing));
-        $this->assertTrue(ItemBatchStatus::Packing->canTransitionTo(ItemBatchStatus::Washing));
-        $this->assertTrue(ItemBatchStatus::Sterilizing->canTransitionTo(ItemBatchStatus::Packing));
+        $this->assertTrue(ItemBatchStatus::Drying->canTransitionTo(ItemBatchStatus::CleanlinessCheckPending));
+        $this->assertTrue(ItemBatchStatus::CleanlinessCheckPending->canTransitionTo(ItemBatchStatus::CleanPendingPack));
+        $this->assertTrue(ItemBatchStatus::CleanlinessCheckPending->canTransitionTo(ItemBatchStatus::Washing));
+        $this->assertTrue(ItemBatchStatus::CleanPendingPack->canTransitionTo(ItemBatchStatus::Packing));
+        $this->assertTrue(ItemBatchStatus::Sterilizing->canTransitionTo(ItemBatchStatus::SterileCheckPending));
+        $this->assertTrue(ItemBatchStatus::SterileCheckPending->canTransitionTo(ItemBatchStatus::SterileStored));
+        $this->assertTrue(ItemBatchStatus::SterileCheckPending->canTransitionTo(ItemBatchStatus::Packing));
+        $this->assertTrue(ItemBatchStatus::SterileCheckPending->canTransitionTo(ItemBatchStatus::Washing));
         $this->assertSame([], ItemBatchStatus::Superseded->allowedTransitions());
 
         $this->assertTrue(ItemBatchStatus::Lost->isTerminal());
         $this->assertFalse(ItemBatchStatus::SterileStored->isTerminal());
         $this->assertNotContains('superseded', ItemBatchStatus::activeValues());
         $this->assertContains('returned_dirty', ItemBatchStatus::activeValues());
+        $this->assertContains('cleanliness_check_pending', ItemBatchStatus::activeValues());
+        $this->assertContains('clean_pending_pack', ItemBatchStatus::activeValues());
+        $this->assertContains('sterile_check_pending', ItemBatchStatus::activeValues());
+
+        $this->assertCount(9, ScanStation::cases());
 
         foreach (ScanStation::cases() as $station) {
             $this->assertSame($station->targetStatus()->zone(), $station->zone());
@@ -104,12 +116,14 @@ class ScanStationTest extends TestCase
     #[Test]
     public function a_scan_moves_the_batch_logs_an_event_and_starts_the_order(): void
     {
-        $batch = $this->orderWithBatches()->itemBatches()->first();
+        $order = $this->orderWithBatches();
+        $batch = $order->itemBatches()->first();
 
         $result = $this->scan($batch, ScanStation::Washing);
 
         $this->assertTrue($result->wasRecentlyCreated);
         $this->assertSame(ItemBatchStatus::Washing->value, $batch->refresh()->status);
+        $this->assertSame(DeliveryOrderStatus::Processing, $order->refresh()->status);
 
         $event = $this->lastEvent($batch);
         $this->assertSame(ItemBatchStatus::ReturnedDirty, $event->from_status);
@@ -142,7 +156,7 @@ class ScanStationTest extends TestCase
         $eventsBefore = ItemBatchEvent::count();
 
         try {
-            $this->scan($batch, ScanStation::Packing);
+            $this->scan($batch, ScanStation::Packaging);
             $this->fail('Seharusnya ditolak.');
         } catch (InvalidTransitionException $e) {
             $this->assertStringContainsString('Sedang Dicuci', $e->getMessage());
@@ -153,19 +167,34 @@ class ScanStationTest extends TestCase
     }
 
     #[Test]
-    public function a_batch_can_walk_the_whole_cycle_and_rewash_from_packing(): void
+    public function a_batch_can_walk_the_whole_cycle_with_rewash_and_repack(): void
     {
         $batch = $this->orderWithBatches()->itemBatches()->first();
 
-        foreach ([ScanStation::Washing, ScanStation::Drying, ScanStation::Packing, ScanStation::Washing,
-            ScanStation::Drying, ScanStation::Packing, ScanStation::Sterilizer, ScanStation::SterileStorage] as $station) {
+        foreach ([
+            ScanStation::Washing,
+            ScanStation::Drying,
+            ScanStation::CleanlinessCheck,
+            ScanStation::Rewash,
+            ScanStation::Drying,
+            ScanStation::CleanlinessCheck,
+            ScanStation::CleanlinessPass,
+            ScanStation::Packaging,
+            ScanStation::Sterilizing,
+            ScanStation::SterileCheck,
+            ScanStation::Packaging,
+            ScanStation::Sterilizing,
+            ScanStation::SterileCheck,
+            ScanStation::StoragePass,
+        ] as $station) {
             $this->scan($batch, $station);
         }
 
         $this->assertSame(ItemBatchStatus::SterileStored->value, $batch->refresh()->status);
-        $this->assertSame(8, ItemBatchEvent::where('item_batch_id', $batch->id)->count());
+        // 1 event pendataan awal + 14 event scan.
+        $this->assertSame(15, ItemBatchEvent::where('item_batch_id', $batch->id)->count());
 
-        // Sudah di akhir alur: stasiun lain menolak.
+        // Sudah di gudang steril: stasiun lain menolak.
         $this->expectException(InvalidTransitionException::class);
         $this->scan($batch, ScanStation::Washing);
     }
@@ -226,6 +255,7 @@ class ScanStationTest extends TestCase
         $this->assertSame($old->item_id, $new->item_id);
         $this->assertSame($old->quantity, $new->quantity);
         $this->assertSame($order->id, $new->current_delivery_order_id);
+        $this->assertCount(2, $new->lineage());
 
         $this->assertSame(ItemBatchStatus::Superseded->value, $old->refresh()->status);
         $this->assertDatabaseHas('item_batch_supersessions', ['old_item_batch_id' => $old->id, 'new_item_batch_id' => $new->id]);
@@ -282,22 +312,24 @@ class ScanStationTest extends TestCase
     }
 
     #[Test]
-    public function scan_station_page_reports_success_duplicate_and_error(): void
+    public function scan_station_page_reports_success_duplicate_error_and_clears_log(): void
     {
         $batch = $this->orderWithBatches()->itemBatches()->first();
 
         Livewire::actingAs($this->cssd)
             ->test(ScanStationPage::class)
             ->call('submitCode', $batch->public_code, 'camera')
-            ->assertSet('feedback.type', 'error') // belum memilih stasiun
+            ->assertSet('feedback.type', 'error')
             ->call('selectStation', 'washing')
             ->call('submitCode', $batch->public_code, 'camera')
             ->assertSet('feedback.type', 'success')
             ->call('submitCode', $batch->public_code, 'camera')
             ->assertSet('feedback.type', 'duplicate')
-            ->call('selectStation', 'packing')
+            ->call('selectStation', 'packaging')
             ->call('submitCode', $batch->public_code, 'scanner')
-            ->assertSet('feedback.type', 'error');
+            ->assertSet('feedback.type', 'error')
+            ->call('clearRecent')
+            ->assertSet('recent', []);
 
         $this->assertSame(ItemBatchStatus::Washing->value, $batch->refresh()->status);
         $this->assertSame(ScanInputMethod::Camera, $this->lastEvent($batch)->input_method);

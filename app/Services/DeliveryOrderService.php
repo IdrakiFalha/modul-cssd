@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\BatchType;
 use App\Enums\DeliveryOrderStatus;
+use App\Enums\ItemBatchStatus;
 use App\Models\DeliveryOrder;
 use App\Models\DeliveryOrderEvent;
 use App\Models\DeliveryOrderLine;
@@ -18,6 +19,7 @@ class DeliveryOrderService
     public function __construct(
         private readonly DocumentNumberGenerator $numbers,
         private readonly PublicCodeGenerator $codes,
+        private readonly ItemBatchTransitionService $transitions,
     ) {}
 
     /**
@@ -85,7 +87,7 @@ class DeliveryOrderService
                 $perBatchQty = $type === BatchType::Set ? 1 : (int) $row['quantity'];
 
                 for ($i = 0; $i < $batchCount; $i++) {
-                    ItemBatch::create([
+                    $batch = ItemBatch::create([
                         'public_code' => $this->codes->generate(),
                         'batch_type' => $type,
                         'instrument_set_id' => $line->instrument_set_id,
@@ -97,6 +99,8 @@ class DeliveryOrderService
                         'current_delivery_order_id' => $order->id,
                         'delivery_order_line_id' => $line->id,
                     ]);
+
+                    $this->transitions->recordCreation($batch, $staff, 'Didata saat penerimaan alat kotor.');
                 }
             }
 
@@ -125,6 +129,63 @@ class DeliveryOrderService
 
             return $order->refresh();
         });
+    }
+
+    /**
+     * Menyelaraskan status order dengan kondisi batch aktif di dalamnya.
+     */
+    public function syncStatus(DeliveryOrder $order, ?User $actor = null): void
+    {
+        if (! $order->status->isOpen()) {
+            return;
+        }
+
+        $activeStatuses = $order->itemBatches()
+            ->whereNotIn('status', ItemBatchStatus::terminalValues())
+            ->pluck('status');
+
+        if ($activeStatuses->isEmpty()) {
+            return;
+        }
+
+        $allReceived = $activeStatuses->every(fn (string $s) => in_array($s, [
+            ItemBatchStatus::InUnit->value,
+            ItemBatchStatus::InUse->value,
+        ], true));
+
+        $allReadyOrDone = $activeStatuses->every(fn (string $s) => in_array($s, [
+            ItemBatchStatus::SterileStored->value,
+            ItemBatchStatus::ReadyForPickup->value,
+            ItemBatchStatus::InUnit->value,
+            ItemBatchStatus::InUse->value,
+        ], true));
+
+        $anyStarted = $activeStatuses->contains(
+            fn (string $s) => $s !== ItemBatchStatus::ReturnedDirty->value
+        );
+
+        $target = match (true) {
+            $allReceived => DeliveryOrderStatus::Completed,
+            $allReadyOrDone => DeliveryOrderStatus::ReadyForDistribution,
+            $anyStarted => DeliveryOrderStatus::Processing,
+            default => null,
+        };
+
+        if (! $target || $order->status === $target) {
+            return;
+        }
+
+        $from = $order->status;
+        $order->update(['status' => $target]);
+
+        $note = match ($target) {
+            DeliveryOrderStatus::Completed => 'Seluruh alat pada order telah diterima unit.',
+            DeliveryOrderStatus::ReadyForDistribution => 'Seluruh alat selesai disterilkan dan siap didistribusikan.',
+            DeliveryOrderStatus::Processing => 'Alat mulai diproses di CSSD.',
+            default => null,
+        };
+
+        $this->recordEvent($order, $from, $target, $actor, $note);
     }
 
     private function notifyUnit(DeliveryOrder $order): void

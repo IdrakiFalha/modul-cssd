@@ -2,10 +2,13 @@
 
 namespace App\Services;
 
+use App\Enums\DeliveryOrderStatus;
 use App\Enums\ItemBatchStatus;
 use App\Enums\ScanInputMethod;
 use App\Enums\ScanStation;
 use App\Exceptions\InvalidTransitionException;
+use App\Models\DeliveryOrder;
+use App\Models\DeliveryOrderEvent;
 use App\Models\ItemBatch;
 use App\Models\ItemBatchEvent;
 use App\Models\ItemBatchSupersession;
@@ -13,12 +16,12 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Satu-satunya pintu untuk mengubah status batch lewat scan.
+ * Satu-satunya pintu untuk mengubah status batch lewat scan, aksi tahap CSSD,
+ * atau koreksi manual Admin.
  *
  * Jaminan:
- *  - Atomik: update status + tulis event dalam satu DB::transaction().
- *  - Aman bersamaan: baris batch dikunci (lockForUpdate) sebelum status dibaca,
- *    sehingga dua petugas yang memindai label sama bersamaan tidak saling menimpa.
+ *  - Atomik: update status + tulis event + sinkron status order dalam satu DB::transaction().
+ *  - Aman bersamaan: baris batch dikunci (lockForUpdate) sebelum status dibaca.
  *  - Idempotent: scan ganda di stasiun yang sama tidak membuat event ganda.
  */
 class ItemBatchTransitionService
@@ -28,7 +31,7 @@ class ItemBatchTransitionService
      *
      * Mengembalikan event perpindahan. Bila scan ini ganda (batch sudah berada di status
      * tujuan stasiun), yang dikembalikan adalah event asli dan $event->wasRecentlyCreated
-     * bernilai false — tidak ada baris baru yang ditulis.
+     * bernilai false (tidak ada baris baru yang ditulis).
      *
      * @throws InvalidTransitionException bila kode tak dikenal atau perpindahan melanggar alur
      */
@@ -47,7 +50,6 @@ class ItemBatchTransitionService
                 throw InvalidTransitionException::codeNotFound($code);
             }
 
-            // Kolom status di ItemBatch (Hari 4) berupa string; diterjemahkan ke enum di sini.
             $from = ItemBatchStatus::from($batch->status);
             $target = $station->targetStatus();
 
@@ -80,17 +82,89 @@ class ItemBatchTransitionService
 
             $batch->update(['status' => $target->value, 'status_changed_at' => now()]);
 
-            return $this->writeEvent($batch, $from, $target, $actor, [
+            $event = $this->writeEvent($batch, $from, $target, $actor, [
                 'input_method' => $method,
                 'station_context' => $station->value,
             ]);
+
+            $this->syncOrderStatus($batch, $actor);
+
+            return $event;
         });
     }
 
     /**
-     * Menulis satu baris jejak audit. Dipakai juga oleh BarcodeReplacementService.
+     * Memindahkan status batch secara sah dari halaman detail batch (mis. hasil
+     * cek kualitas: Kemas Ulang atau Cuci Ulang).
      *
-     * @param  array{input_method?: ScanInputMethod, station_context?: ?string, note?: ?string, metadata?: ?array}  $extra
+     * @throws InvalidTransitionException
+     */
+    public function transition(
+        ItemBatch $batch,
+        ItemBatchStatus $target,
+        User $actor,
+        ScanInputMethod $method = ScanInputMethod::Manual,
+        ?string $stationContext = null,
+        ?string $note = null,
+    ): ItemBatchEvent {
+        return DB::transaction(function () use ($batch, $target, $actor, $method, $stationContext, $note) {
+            $locked = ItemBatch::query()->whereKey($batch->id)->lockForUpdate()->firstOrFail();
+            $from = ItemBatchStatus::from($locked->status);
+
+            if ($from === $target) {
+                throw InvalidTransitionException::rejected("Batch sudah berstatus \"{$target->label()}\".");
+            }
+
+            if ($from->isTerminal()) {
+                $replacement = $from === ItemBatchStatus::Superseded
+                    ? ItemBatchSupersession::with('newBatch')->where('old_item_batch_id', $locked->id)->first()?->newBatch?->public_code
+                    : null;
+
+                throw InvalidTransitionException::inactive($from, $replacement);
+            }
+
+            if (! $from->canTransitionTo($target)) {
+                throw InvalidTransitionException::rejected(
+                    "Tidak dapat memindahkan dari \"{$from->label()}\" ke \"{$target->label()}\"."
+                );
+            }
+
+            $locked->update([
+                'status' => $target->value,
+                'status_changed_at' => now(),
+            ]);
+
+            $event = $this->writeEvent($locked, $from, $target, $actor, [
+                'input_method' => $method,
+                'station_context' => $stationContext,
+                'note' => $note !== null && trim($note) !== '' ? trim($note) : null,
+            ]);
+
+            $this->syncOrderStatus($locked, $actor);
+
+            return $event;
+        });
+    }
+
+    /**
+     * Mencatat event awal saat batch baru dibuat pada pendataan CSSD.
+     */
+    public function recordCreation(
+        ItemBatch $batch,
+        User $actor,
+        string $note = 'Didata saat penerimaan alat kotor.',
+    ): ItemBatchEvent {
+        return $this->writeEvent($batch, null, ItemBatchStatus::from($batch->status), $actor, [
+            'input_method' => ScanInputMethod::Manual,
+            'station_context' => 'intake',
+            'note' => $note,
+        ]);
+    }
+
+    /**
+     * Menulis satu baris jejak audit. Dipakai juga oleh BarcodeReplacementService dan PickupService.
+     *
+     * @param  array{input_method?: ScanInputMethod, station_context?: ?string, note?: ?string, is_admin_override?: bool, metadata?: ?array}  $extra
      */
     public function writeEvent(ItemBatch $batch, ?ItemBatchStatus $from, ItemBatchStatus $to, ?User $actor, array $extra = []): ItemBatchEvent
     {
@@ -140,12 +214,86 @@ class ItemBatchTransitionService
                 'status_changed_at' => now(),
             ]);
 
-            return $this->writeEvent($locked, $from, $target, $admin, [
+            $event = $this->writeEvent($locked, $from, $target, $admin, [
                 'input_method' => ScanInputMethod::Manual,
                 'station_context' => 'admin_override',
                 'note' => $reason,
                 'is_admin_override' => true,
             ]);
+
+            $this->syncOrderStatus($locked, $admin);
+
+            return $event;
         });
+    }
+
+    /**
+     * Menyelaraskan status DeliveryOrder induk dengan progres batch aktif di dalamnya.
+     */
+    private function syncOrderStatus(ItemBatch $batch, User $actor): void
+    {
+        if (! $batch->current_delivery_order_id) {
+            return;
+        }
+
+        $order = DeliveryOrder::query()->whereKey($batch->current_delivery_order_id)->lockForUpdate()->first();
+
+        if (! $order || ! $order->status->isOpen()) {
+            return;
+        }
+
+        $activeStatuses = $order->itemBatches()
+            ->whereNotIn('status', ItemBatchStatus::terminalValues())
+            ->pluck('status');
+
+        if ($activeStatuses->isEmpty()) {
+            return;
+        }
+
+        $allReceived = $activeStatuses->every(fn (string $s) => in_array($s, [
+            ItemBatchStatus::InUnit->value,
+            ItemBatchStatus::InUse->value,
+        ], true));
+
+        $allReadyOrDone = $activeStatuses->every(fn (string $s) => in_array($s, [
+            ItemBatchStatus::SterileStored->value,
+            ItemBatchStatus::ReadyForPickup->value,
+            ItemBatchStatus::InUnit->value,
+            ItemBatchStatus::InUse->value,
+        ], true));
+
+        $anyStarted = $activeStatuses->contains(
+            fn (string $s) => $s !== ItemBatchStatus::ReturnedDirty->value
+        );
+
+        $target = match (true) {
+            $allReceived => DeliveryOrderStatus::Completed,
+            $allReadyOrDone => DeliveryOrderStatus::ReadyForDistribution,
+            $anyStarted => DeliveryOrderStatus::Processing,
+            default => null,
+        };
+
+        if (! $target || $order->status === $target) {
+            return;
+        }
+
+        $from = $order->status;
+        $order->update(['status' => $target]);
+
+        $note = match ($target) {
+            DeliveryOrderStatus::Completed => 'Seluruh alat pada order telah diterima unit.',
+            DeliveryOrderStatus::ReadyForDistribution => 'Seluruh alat selesai disterilkan dan siap didistribusikan.',
+            DeliveryOrderStatus::Processing => 'Alat mulai diproses di CSSD.',
+            default => null,
+        };
+
+        DeliveryOrderEvent::create([
+            'delivery_order_id' => $order->id,
+            'from_status' => $from,
+            'to_status' => $target,
+            'actor_user_id' => $actor->id,
+            'note' => $note,
+            'occurred_at' => now(),
+        ]);
     }
 }

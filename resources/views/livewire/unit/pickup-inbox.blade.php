@@ -62,12 +62,48 @@
             </div>
         </div>
 
+        <div class="card p-5">
+            <h2 class="text-base font-semibold text-ink-primary">Tandai alat sedang dipakai (scan atau ketik kode QR)</h2>
+            <p class="mt-0.5 text-xs text-ink-secondary">
+                Pindai label QR pada kemasan alat yang sudah diterima unit saat mulai digunakan untuk tindakan.
+            </p>
+
+            <form wire:submit="markInUseByCode" class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
+                <div class="flex-1">
+                    <label for="in-use-code" class="field-label">Kode label alat</label>
+                    <input id="in-use-code" type="text" wire:model="inUseCode"
+                           autocomplete="off" autocapitalize="characters" spellcheck="false"
+                           placeholder="CSSD-XXXXXXXX"
+                           class="field-input font-mono uppercase tracking-wider">
+                </div>
+                <button type="submit" class="btn-primary shrink-0" wire:loading.attr="disabled" wire:target="markInUseByCode">
+                    <span wire:loading.remove wire:target="markInUseByCode">Tandai Dipakai</span>
+                    <span wire:loading wire:target="markInUseByCode">Memproses...</span>
+                </button>
+            </form>
+
+            @if ($inUseFeedback)
+                @php
+                    $isOk = $inUseFeedback['type'] === 'success';
+                @endphp
+                <div role="{{ $isOk ? 'status' : 'alert' }}"
+                     aria-live="polite"
+                     @class([
+                         'mt-3 rounded-lg border px-4 py-2.5 text-sm',
+                         'border-emerald-300 bg-emerald-50 text-emerald-950' => $isOk,
+                         'border-red-300 bg-red-50 text-red-800' => ! $isOk,
+                     ])>
+                    {{ $inUseFeedback['message'] }}
+                </div>
+            @endif
+        </div>
+
         <div class="card overflow-hidden">
             <div class="border-b border-border-hairline px-5 py-4">
                 <h2 class="text-base font-semibold text-ink-primary">
                     Stok steril di unit ({{ $unitBatches->count() }})
                 </h2>
-                <p class="mt-0.5 text-xs text-ink-muted">Tandai Sedang Dipakai saat alat digunakan untuk tindakan.</p>
+                <p class="mt-0.5 text-xs text-ink-muted">Atau klik langsung tombol di daftar berikut saat alat mulai digunakan.</p>
             </div>
 
             <div class="overflow-x-auto">

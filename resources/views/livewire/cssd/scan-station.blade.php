@@ -1,29 +1,68 @@
 <div x-data="scanStation">
     <x-page-header title="Stasiun Scan" subtitle="Pilih stasiun tempat Anda bekerja, lalu pindai label QR pada kemasan" />
 
-    <div class="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5" role="group" aria-label="Pilih stasiun kerja CSSD">
-        @foreach ($stations as $s)
-            @php
-                $isSelected = $current === $s;
-            @endphp
-            <button type="button"
-                    wire:key="st-{{ $s->value }}"
-                    wire:click="selectStation('{{ $s->value }}')"
-                    aria-pressed="{{ $isSelected ? 'true' : 'false' }}"
-                    @class([
-                        'flex min-h-11 flex-col justify-between rounded-xl border-2 p-3.5 text-left transition-colors duration-150',
-                        'border-brand bg-brand-tint' => $isSelected,
-                        'border-border-hairline bg-surface-card hover:border-border-control' => ! $isSelected,
-                    ])>
-                <div>
-                    <div class="text-sm font-semibold text-ink-primary">{{ $s->label() }}</div>
-                    <p class="mt-1 text-xs text-ink-secondary">{{ $s->description() }}</p>
-                </div>
-                <div class="mt-2.5">
-                    <x-state-pill :state="$s->zone()" />
-                </div>
-            </button>
-        @endforeach
+    <div class="mb-5 space-y-4">
+        <div>
+            <div class="mb-2 flex items-center gap-2">
+                <span class="h-2.5 w-2.5 rounded-full bg-amber-600" aria-hidden="true"></span>
+                <h2 class="text-xs font-semibold text-ink-secondary">Zona Kotor (Dekontaminasi &amp; Cek Kebersihan)</h2>
+            </div>
+            <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4" role="group" aria-label="Stasiun kerja Zona Kotor">
+                @foreach ($dirtyStations as $s)
+                    @php
+                        $isSelected = $current === $s;
+                    @endphp
+                    <button type="button"
+                            wire:key="st-{{ $s->value }}"
+                            wire:click="selectStation('{{ $s->value }}')"
+                            aria-pressed="{{ $isSelected ? 'true' : 'false' }}"
+                            @class([
+                                'flex min-h-11 flex-col justify-between rounded-xl border-2 p-3.5 text-left transition-colors duration-150',
+                                'border-brand bg-brand-tint' => $isSelected,
+                                'border-border-hairline bg-surface-card hover:border-border-control' => ! $isSelected,
+                            ])>
+                        <div>
+                            <div class="text-sm font-semibold text-ink-primary">{{ $s->label() }}</div>
+                            <p class="mt-1 text-xs text-ink-secondary">{{ $s->description() }}</p>
+                        </div>
+                        <div class="mt-2.5">
+                            <x-state-pill :state="$s->zone()" />
+                        </div>
+                    </button>
+                @endforeach
+            </div>
+        </div>
+
+        <div>
+            <div class="mb-2 flex items-center gap-2">
+                <span class="h-2.5 w-2.5 rounded-full bg-sky-700" aria-hidden="true"></span>
+                <h2 class="text-xs font-semibold text-ink-secondary">Zona Bersih &amp; Steril (Pengemasan, Sterilisasi &amp; Gudang)</h2>
+            </div>
+            <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5" role="group" aria-label="Stasiun kerja Zona Bersih dan Steril">
+                @foreach ($cleanStations as $s)
+                    @php
+                        $isSelected = $current === $s;
+                    @endphp
+                    <button type="button"
+                            wire:key="st-{{ $s->value }}"
+                            wire:click="selectStation('{{ $s->value }}')"
+                            aria-pressed="{{ $isSelected ? 'true' : 'false' }}"
+                            @class([
+                                'flex min-h-11 flex-col justify-between rounded-xl border-2 p-3.5 text-left transition-colors duration-150',
+                                'border-brand bg-brand-tint' => $isSelected,
+                                'border-border-hairline bg-surface-card hover:border-border-control' => ! $isSelected,
+                            ])>
+                        <div>
+                            <div class="text-sm font-semibold text-ink-primary">{{ $s->label() }}</div>
+                            <p class="mt-1 text-xs text-ink-secondary">{{ $s->description() }}</p>
+                        </div>
+                        <div class="mt-2.5">
+                            <x-state-pill :state="$s->zone()" />
+                        </div>
+                    </button>
+                @endforeach
+            </div>
+        </div>
     </div>
 
     @if (! $current)
@@ -32,6 +71,23 @@
     @else
         <div class="mb-5">
             <x-cssd-flow-strip :active-stage="$current->targetStatus()->flowStage()" />
+        </div>
+
+        <div class="mb-5 grid gap-3 sm:grid-cols-2">
+            <div class="card flex items-center justify-between gap-4 px-5 py-3.5">
+                <div>
+                    <div class="text-xs font-medium text-ink-secondary">Menunggu masuk tahap ini</div>
+                    <div class="mt-0.5 text-xs text-ink-muted">Batch siap dipindai di {{ $current->label() }}</div>
+                </div>
+                <div class="stat-num text-2xl font-semibold text-ink-primary">{{ $waitingCount }}</div>
+            </div>
+            <div class="card flex items-center justify-between gap-4 px-5 py-3.5">
+                <div>
+                    <div class="text-xs font-medium text-ink-secondary">Sedang di tahap ini</div>
+                    <div class="mt-0.5 text-xs text-ink-muted">Berstatus {{ $current->targetStatus()->label() }}</div>
+                </div>
+                <div class="stat-num text-2xl font-semibold text-brand">{{ $atStationCount }}</div>
+            </div>
         </div>
 
         <div class="grid gap-5 lg:grid-cols-5">
@@ -90,8 +146,14 @@
 
             <div class="lg:col-span-2">
                 <div class="card overflow-hidden">
-                    <div class="border-b border-border-hairline px-5 py-3.5">
+                    <div class="flex items-center justify-between gap-2 border-b border-border-hairline px-5 py-3.5">
                         <h2 class="text-base font-semibold text-ink-primary">Scan terakhir (sesi ini)</h2>
+                        @if (count($recent) > 0)
+                            <button type="button" wire:click="clearRecent"
+                                    class="inline-flex min-h-11 items-center rounded-lg px-2.5 text-xs font-medium text-ink-secondary transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-primary">
+                                Bersihkan
+                            </button>
+                        @endif
                     </div>
 
                     @forelse ($recent as $i => $row)
