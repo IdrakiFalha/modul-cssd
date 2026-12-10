@@ -103,7 +103,7 @@
                     ])>{{ $feedback }}</p>
                 @endif
 
-                <p class="mt-3 text-xs text-slate-400">
+                <p class="mt-3 text-xs text-slate-500">
                     Alat yang tidak jadi dipakai tidak perlu discan — sistem tetap mengenalinya
                     saat dikembalikan ke CSSD.
                 </p>
@@ -112,7 +112,7 @@
             <div class="card p-5">
                 <div class="text-sm text-slate-500">Alat sedang di unit ini</div>
                 <div class="mt-1 text-3xl font-semibold text-slate-900">{{ $atUnitCount }}</div>
-                <p class="mt-1 text-xs text-slate-400">Sudah diambil atau sedang dipakai.</p>
+                <p class="mt-1 text-xs text-slate-500">Sudah diambil atau sedang dipakai.</p>
             </div>
         </div>
     </div>

@@ -192,7 +192,7 @@
                     <ol class="mt-3 space-y-2">
                         @foreach ($lineage as $node)
                             <li wire:key="ln-{{ $node->id }}" class="flex items-center gap-3">
-                                <span class="text-xs text-slate-400">{{ $loop->iteration }}.</span>
+                                <span class="text-xs text-slate-500">{{ $loop->iteration }}.</span>
                                 <a href="{{ route('packages.show', $node->id) }}" wire:navigate
                                    @class([
                                        'font-mono text-sm',
@@ -201,7 +201,7 @@
                                    ])>{{ $node->public_code }}</a>
                                 <x-state-pill :state="$node->status" />
                                 @if ($node->id === $package->id)
-                                    <span class="text-xs text-slate-400">(sedang dilihat)</span>
+                                    <span class="text-xs text-slate-500">(sedang dilihat)</span>
                                 @endif
                             </li>
                         @endforeach
@@ -224,7 +224,7 @@
                                     <span class="text-sm font-medium text-slate-800">
                                         {{ \App\Enums\PackageQcStage::from($first->stage)->label() }}
                                     </span>
-                                    <span class="text-xs text-slate-400">
+                                    <span class="text-xs text-slate-500">
                                         {{ $first->recorded_at->format('d/m/Y H:i') }} · {{ $first->recordedBy?->name ?? '—' }}
                                     </span>
                                 </div>
@@ -248,7 +248,7 @@
                                                 {{ $check->item_label }}
                                             </span>
                                             @if ($check->note)
-                                                <span class="text-slate-400">— {{ $check->note }}</span>
+                                                <span class="text-slate-500">— {{ $check->note }}</span>
                                             @endif
                                         </li>
                                     @endforeach

@@ -75,3 +75,30 @@ Detail alur ada di [`docs/ALUR_SISTEM.md`](ALUR_SISTEM.md).
 
 **Dicek di** 390px, 768px, dan 1280px (Dashboard CSSD, Buat Order, Pendataan Alat di Unit): tidak ada scroll
 horizontal. Test halaman (`RouteSmokeTest`, `PageRenderTest`, `SeededSmokeTest`, `RoleAccessTest`) lulus.
+
+---
+
+## Fase 8 — Hero dashboard, kartu statistik, kontras, login
+
+**Tujuan:** halaman utama tiap peran punya pembuka yang jelas, dan semua teks lolos kontras WCAG AA.
+
+**Yang berubah**
+
+- `x-page-header` dapat varian `hero`: kartu `rounded-2xl bg-hero shadow-lift` dengan 2 blob blur dekoratif.
+  Dipakai di Dashboard Admin, CSSD, Unit, dan halaman Panduan. Di atas hero, tombol utama dibalik jadi putih
+  supaya menonjol.
+- **Kartu statistik menimpa bawah hero** bila grid bertanda `hero-stats` tepat di bawah hero
+  (selektor CSS `:has()`). Kartunya putih 95% + blur + `shadow-lift`.
+  - Bila ada banner (mis. CITO, alat siap diterima) di antaranya, susunan tetap normal. **Urutan konten tidak diubah.**
+  - Di HP (<640px) efek timpa dimatikan, karena tombol hero turun baris dan akan tertutup.
+- **Kontras:** teks `slate-400` (±2,6:1) diganti `slate-500` (±4,7:1) di seluruh view (63 tempat).
+  Placeholder input `slate-500`. Subjudul header `slate-600`.
+- `.field-input` kini menetapkan warna teksnya sendiri. Sebelumnya input di dalam hero mewarisi teks putih
+  dan isinya tidak terbaca.
+- **`.grid > * { min-width: 0 }`**: kartu berisi tabel lebar tidak lagi melebarkan halaman di HP. Sebelumnya
+  Dashboard Unit bisa digeser horizontal sampai 590px di layar 390px.
+- **TomSelect** (dropdown yang bisa diketik): bingkai dobel dihapus, lengkung/fokus mengikuti token.
+- **Login:** kartu kaca `rounded-2xl`, input & tombol memakai class bersama (`field-input`, `btn-primary`).
+
+**Dicek di** 390/768/1280px: Dashboard Admin/CSSD/Unit, Order Masuk, Distribusi, Siklus Mesin, Order Saya,
+Penerimaan, Telusur Alat, Panduan, Login. Tidak ada scroll horizontal. Test login & halaman lulus.

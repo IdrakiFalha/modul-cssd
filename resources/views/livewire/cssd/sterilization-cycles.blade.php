@@ -44,7 +44,7 @@
                                     {{ $package->public_code }} · {{ $package->displayName() }}
                                 </a>
                             @empty
-                                <span class="text-xs text-slate-400">Belum ada paket. Scan di Stasiun Scan tahap "Sterilisasi" dan pilih siklus ini.</span>
+                                <span class="text-xs text-slate-500">Belum ada paket. Scan di Stasiun Scan tahap "Sterilisasi" dan pilih siklus ini.</span>
                             @endforelse
                         </div>
 
@@ -98,7 +98,7 @@
                         @endif
                     </div>
                 @empty
-                    <div class="px-5 py-8 text-center text-sm text-slate-400">Tidak ada siklus berjalan.</div>
+                    <div class="px-5 py-8 text-center text-sm text-slate-500">Tidak ada siklus berjalan.</div>
                 @endforelse
             </div>
 
@@ -156,7 +156,7 @@
                                     </tr>
                                 @endif
                             @empty
-                                <tr><td colspan="7" class="py-6 text-center text-sm text-slate-400">Belum ada siklus selesai.</td></tr>
+                                <tr><td colspan="7" class="py-6 text-center text-sm text-slate-500">Belum ada siklus selesai.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -189,7 +189,7 @@
                     <ul class="mb-4 space-y-1.5 text-sm">
                         @foreach ($sterilizers as $sterilizer)
                             <li wire:key="ster-{{ $sterilizer->id }}" class="flex items-center justify-between gap-2">
-                                <span @class(['text-slate-400 line-through' => ! $sterilizer->is_active])>
+                                <span @class(['text-slate-500 line-through' => ! $sterilizer->is_active])>
                                     {{ $sterilizer->name }} <span class="text-xs text-slate-500">({{ $sterilizer->method->label() }})</span>
                                 </span>
                                 <button type="button" wire:click="toggleSterilizer({{ $sterilizer->id }})" class="text-xs text-teal-700 hover:underline">

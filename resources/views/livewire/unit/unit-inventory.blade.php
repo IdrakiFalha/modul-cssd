@@ -33,7 +33,7 @@
                 </div>
 
                 @if ($packages->isEmpty())
-                    <div class="px-5 py-10 text-center text-sm text-slate-400">
+                    <div class="px-5 py-10 text-center text-sm text-slate-500">
                         Belum ada alat yang diambil dari CSSD — kalau ini pengiriman pertama, itu wajar.
                     </div>
                 @else
@@ -79,7 +79,7 @@
                                                            wire:click="toggleSetItemMark({{ $package->id }}, {{ $setItem->id }})"
                                                            class="rounded border-slate-300 text-teal-600 focus:ring-teal-500">
                                                     {{ $setItem->name }}
-                                                    <span class="text-xs text-slate-400">({{ $setItem->pivot->quantity }}x)</span>
+                                                    <span class="text-xs text-slate-500">({{ $setItem->pivot->quantity }}x)</span>
                                                 </label>
                                             @endforeach
                                         </div>

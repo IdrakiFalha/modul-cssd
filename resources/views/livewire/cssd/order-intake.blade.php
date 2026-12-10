@@ -58,7 +58,7 @@
                     @foreach ($declaredPackages as $package)
                         <span class="rounded-lg bg-white px-3 py-1.5 text-xs ring-1 ring-sky-200">
                             <span class="font-medium text-slate-800">{{ $package->displayName() }}</span>
-                            <span class="ml-1 font-mono text-slate-400">{{ $package->public_code }}</span>
+                            <span class="ml-1 font-mono text-slate-500">{{ $package->public_code }}</span>
                         </span>
                     @endforeach
                 @endif
@@ -140,7 +140,7 @@
                                         </div>
 
                                         <button type="button" wire:click="removeLine({{ $index }})"
-                                                class="mt-1 shrink-0 rounded-md p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-600"
+                                                class="mt-1 shrink-0 rounded-md p-1.5 text-slate-500 transition hover:bg-red-50 hover:text-red-600"
                                                 title="Hapus baris">
                                             <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -162,7 +162,7 @@
                                                                    wire:model="lines.{{ $index }}.set_checks.{{ $ci }}.is_present"
                                                                    class="rounded border-slate-300 text-teal-600 focus:ring-teal-500">
                                                             {{ $check['name'] }}
-                                                            <span class="text-xs text-slate-400">({{ $check['expected_quantity'] }}x)</span>
+                                                            <span class="text-xs text-slate-500">({{ $check['expected_quantity'] }}x)</span>
                                                         </label>
                                                         <input type="text"
                                                                wire:model="lines.{{ $index }}.set_checks.{{ $ci }}.note"
@@ -174,7 +174,7 @@
                                         </div>
                                     @endif
 
-                                    <p class="mt-1.5 text-xs text-slate-400">
+                                    <p class="mt-1.5 text-xs text-slate-500">
                                         @if ($row['line_type'] === 'set')
                                             Akan dibuat <strong>{{ max(1, (int) $row['quantity']) }} paket</strong> — tiap set jadi 1 paket dengan label QR sendiri.
                                         @else
@@ -258,7 +258,7 @@
                                         <td>{{ $line->line_type->label() }}</td>
                                         <td>
                                             <div class="font-medium text-slate-900">{{ $line->subjectName() }}</div>
-                                            <div class="font-mono text-xs text-slate-400">{{ $line->subjectCode() }}</div>
+                                            <div class="font-mono text-xs text-slate-500">{{ $line->subjectCode() }}</div>
                                         </td>
                                         <td>{{ $line->quantity }}</td>
                                         <td class="text-slate-500">{{ $line->notes ?? '—' }}</td>

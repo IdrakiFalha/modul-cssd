@@ -88,7 +88,7 @@
                                 <td class="font-mono text-xs text-slate-600">{{ $package->public_code }}</td>
                                 <td>
                                     <div class="font-medium text-slate-900">{{ $package->displayName() }}</div>
-                                    <div class="text-xs text-slate-400">{{ $package->displayQuantity() }}</div>
+                                    <div class="text-xs text-slate-500">{{ $package->displayQuantity() }}</div>
                                 </td>
                                 <td>{{ $package->originUnit->name }}</td>
                                 <td><x-state-pill :state="$package->status" /></td>
@@ -124,7 +124,7 @@
                         {{ $event->package->public_code }}
                     </a>
                     <div class="mt-0.5 text-xs text-slate-600">→ {{ $event->to_status->label() }}</div>
-                    <div class="mt-0.5 text-xs text-slate-400">
+                    <div class="mt-0.5 text-xs text-slate-500">
                         {{ $event->occurred_at->format('d/m H:i') }} · {{ $event->actorName() }}
                     </div>
                     @if ($event->note)
@@ -132,7 +132,7 @@
                     @endif
                 </div>
             @empty
-                <p class="text-sm text-slate-400">Belum ada koreksi manual.</p>
+                <p class="text-sm text-slate-500">Belum ada koreksi manual.</p>
             @endforelse
         </div>
     </div>

@@ -110,7 +110,7 @@
                     </select>
                     @error('unit_id') <p class="field-error">{{ $message }}</p> @enderror
                     @unless ($roleNeedsUnit)
-                        <p class="mt-1 text-xs text-slate-400">Admin punya akses lintas unit.</p>
+                        <p class="mt-1 text-xs text-slate-500">Admin punya akses lintas unit.</p>
                     @endunless
                 </div>
             </div>
@@ -119,7 +119,7 @@
                 <label class="field-label" for="user-password">
                     Kata Sandi
                     @if ($editingId)
-                        <span class="font-normal text-slate-400">(kosongkan bila tidak diubah)</span>
+                        <span class="font-normal text-slate-500">(kosongkan bila tidak diubah)</span>
                     @endif
                 </label>
                 <input wire:model="password" id="user-password" type="password" class="field-input"

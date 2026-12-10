@@ -91,6 +91,12 @@
     display: none !important;
 }
 
+/* Item grid bawaannya min-width:auto, sehingga kartu berisi tabel lebar ikut
+   melebar melewati layar HP walau tabelnya dibungkus overflow-x-auto. */
+.grid > * {
+    min-width: 0;
+}
+
 @layer base {
     h1,
     h2,
@@ -169,6 +175,35 @@
     height: calc(100dvh - 2 * var(--spacing-shell-gap));
 }
 
+/*
+ * Kartu statistik menimpa bagian bawah hero — hanya bila grid "hero-stats" tepat
+ * berada di bawah hero. Kalau ada banner di antaranya, susunan tetap normal.
+ * Sengaja di luar @layer: harus menang atas utility padding (py-*) milik hero.
+ * Di HP tombol hero turun baris, jadi efek timpa hanya dipakai mulai layar sm.
+ */
+@media (width >= 40rem) {
+    .page-hero:has(+ .hero-stats) {
+        padding-bottom: calc(var(--spacing) * 24);
+    }
+
+    .page-hero + .hero-stats {
+        position: relative;
+        margin-top: calc(var(--spacing) * -18);
+        padding-inline: calc(var(--spacing) * 3);
+    }
+
+    .page-hero + .hero-stats > .card {
+        @apply glass-solid shadow-lift;
+    }
+}
+
+@layer components {
+    /* Tombol utama di atas hero gelap: dibalik jadi putih supaya menonjol. */
+    .page-hero .btn-primary {
+        @apply bg-white text-teal-800 hover:bg-teal-50;
+    }
+}
+
 /* Utility bersama supaya form & tabel konsisten di seluruh modul. */
 @layer components {
     .card {
@@ -180,7 +215,8 @@
     }
 
     .field-input {
-        @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-xs
+        @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs
+               placeholder:text-slate-500
                transition-[border-color,box-shadow] duration-200 ease-soft
                focus:border-teal-600 focus:ring-2 focus:ring-teal-600/25
                disabled:bg-slate-100 disabled:text-slate-500;
@@ -224,4 +260,36 @@
     .table-base tbody tr:hover {
         @apply bg-teal-50/40;
     }
+}
+
+/*
+ * TomSelect (dropdown yang bisa diketik): wrapper-nya mewarisi class .field-input
+ * dari <select> asli sehingga bingkainya dobel. Bingkai dipindah ke .ts-control.
+ * Di luar @layer karena CSS TomSelect dimuat setelah file ini dan tidak ber-layer.
+ */
+.ts-wrapper.field-input {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.ts-wrapper .ts-control {
+    min-height: calc(var(--spacing) * 10);
+    border-color: var(--color-slate-300);
+    border-radius: var(--radius-md);
+    color: var(--color-slate-900);
+    box-shadow: var(--shadow-xs);
+}
+
+.ts-wrapper.focus .ts-control {
+    border-color: var(--color-teal-600);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-teal-600) 25%, transparent);
+}
+
+.ts-dropdown {
+    border-color: var(--color-slate-200);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lift);
+    overflow: hidden;
 }

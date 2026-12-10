@@ -60,7 +60,7 @@
                                 @if ($order->detailVisibleToUnit())
                                     <span class="text-slate-700">{{ $order->packages_count }} paket</span>
                                 @else
-                                    <span class="text-slate-400">Belum didata</span>
+                                    <span class="text-slate-500">Belum didata</span>
                                 @endif
                             </td>
                             <td>

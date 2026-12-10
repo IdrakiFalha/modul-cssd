@@ -55,7 +55,7 @@
                     input-class="field-input font-mono text-lg tracking-wider"
                 />
 
-                <p class="mt-2 text-xs text-slate-400">
+                <p class="mt-2 text-xs text-slate-500">
                     Scanner fisik cukup diarahkan ke label — kode terisi dan terkirim otomatis.
                     Kolom ini juga bisa diketik manual bila label rusak.
                 </p>
@@ -88,10 +88,10 @@
                                     'font-medium text-red-700' => $entry['status'] === 'error',
                                 ])>{{ $entry['message'] }}</div>
                             </div>
-                            <span class="shrink-0 text-xs text-slate-400">{{ $entry['at'] }}</span>
+                            <span class="shrink-0 text-xs text-slate-500">{{ $entry['at'] }}</span>
                         </li>
                     @empty
-                        <li class="px-5 py-10 text-center text-sm text-slate-400">
+                        <li class="px-5 py-10 text-center text-sm text-slate-500">
                             Belum ada scan. Arahkan scanner ke label QR untuk mulai.
                         </li>
                     @endforelse

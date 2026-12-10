@@ -1,5 +1,5 @@
 <div wire:poll.20s>
-    <x-page-header title="Dashboard CSSD" subtitle="Beban kerja dan posisi alat di setiap zona.">
+    <x-page-header hero title="Dashboard CSSD" subtitle="Beban kerja dan posisi alat di setiap zona.">
         <x-slot:actions>
             {{-- Cari langsung berdasarkan alat/kode label — tidak perlu lewat nomor order dulu. --}}
             <form method="GET" action="{{ route('cssd.audit') }}" class="flex items-center">
@@ -71,12 +71,12 @@
         </div>
     @endif
 
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="hero-stats grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         @foreach ($zoneTotals as $row)
             <div wire:key="zt-{{ $row['zone']->value }}" class="card p-5">
                 <div class="text-sm font-medium text-slate-700">{{ $row['zone']->label() }}</div>
                 <div class="mt-1 text-3xl font-semibold text-slate-900">{{ $row['count'] }}</div>
-                <div class="mt-1 text-xs text-slate-400">{{ $row['zone']->description() }}</div>
+                <div class="mt-1 text-xs text-slate-500">{{ $row['zone']->description() }}</div>
             </div>
         @endforeach
 
@@ -84,7 +84,7 @@
            class="card p-5 transition hover:border-teal-300 hover:shadow">
             <div class="text-sm font-medium text-slate-700">Siap Diserahkan</div>
             <div class="mt-1 text-3xl font-semibold text-emerald-700">{{ $readyForDistribution }}</div>
-            <div class="mt-1 text-xs text-slate-400">
+            <div class="mt-1 text-xs text-slate-500">
                 {{ $pendingPickups }} serah terima menunggu konfirmasi unit
             </div>
         </a>
@@ -100,7 +100,7 @@
                 'text-red-700' => $expiredSterileCount > 0,
                 'text-slate-300' => $expiredSterileCount === 0,
             ])>{{ $expiredSterileCount }}</div>
-            <div class="mt-1 text-xs text-slate-400">
+            <div class="mt-1 text-xs text-slate-500">
                 Alat di gudang, masa sterilnya sudah lewat — perlu sterilisasi ulang
             </div>
         </a>
@@ -125,7 +125,7 @@
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
                             <div class="truncate text-sm text-slate-600">{{ $row['status']->label() }}</div>
-                            <div class="mt-0.5 text-xs text-slate-400">{{ $row['status']->zone()->label() }}</div>
+                            <div class="mt-0.5 text-xs text-slate-500">{{ $row['status']->zone()->label() }}</div>
                         </div>
                         <div @class([
                             'shrink-0 text-2xl font-semibold',

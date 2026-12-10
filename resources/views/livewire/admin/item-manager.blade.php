@@ -41,14 +41,14 @@
                                 @if ($item->image_path)
                                     <img src="{{ Storage::url($item->image_path) }}" alt="{{ $item->name }}" class="h-10 w-10 object-cover rounded-md">
                                 @else
-                                    <div class="h-10 w-10 rounded-md bg-slate-200 flex items-center justify-center text-slate-400 text-xs">No Img</div>
+                                    <div class="h-10 w-10 rounded-md bg-slate-200 flex items-center justify-center text-slate-500 text-xs">No Img</div>
                                 @endif
                             </td>
                             <td class="font-medium text-slate-900">{{ $item->name }}</td>
                             <td>{{ $item->category ?? '—' }}</td>
                             <td>
                                 <div class="text-slate-700">{{ $item->material_sensitivity->label() }}</div>
-                                <div class="text-xs text-slate-400">{{ $item->material_sensitivity->cleaningMethod() }}</div>
+                                <div class="text-xs text-slate-500">{{ $item->material_sensitivity->cleaningMethod() }}</div>
                                 @if ($item->sterilization_method)
                                     <div class="mt-1 text-[10px] font-medium text-sky-600 bg-sky-50 px-1.5 py-0.5 rounded w-fit border border-sky-100">
                                         Steril: {{ $item->sterilization_method->label() }}
@@ -115,7 +115,7 @@
                     <div class="mt-2 rounded-lg bg-slate-50 p-3 text-xs text-slate-600 ring-1 ring-slate-200">
                         <div><span class="font-medium text-slate-700">Pembersihan:</span> {{ $selectedSensitivity->cleaningMethod() }}</div>
                         <div class="mt-0.5"><span class="font-medium text-slate-700">Pengeringan:</span> {{ $selectedSensitivity->dryingMethod() }}</div>
-                        <div class="mt-1.5 text-slate-400">Panduan SOP — sistem tidak mengunci metode, keputusan tetap di petugas CSSD.</div>
+                        <div class="mt-1.5 text-slate-500">Panduan SOP — sistem tidak mengunci metode, keputusan tetap di petugas CSSD.</div>
                     </div>
                 @endif
             </div>

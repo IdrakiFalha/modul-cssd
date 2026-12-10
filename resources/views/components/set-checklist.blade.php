@@ -1,7 +1,7 @@
 @props(['checks'])
 
 <div class="rounded-md border border-slate-200 bg-white p-2.5">
-    <p class="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Kelengkapan isi set</p>
+    <p class="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Kelengkapan isi set</p>
     <ul class="space-y-1">
         @foreach ($checks as $check)
             <li class="flex items-start gap-2 text-xs">
@@ -22,7 +22,7 @@
                     {{ $check->item?->name ?? '(alat terhapus)' }}
                 </span>
                 @if ($check->note)
-                    <span class="text-slate-400">— {{ $check->note }}</span>
+                    <span class="text-slate-500">— {{ $check->note }}</span>
                 @endif
             </li>
         @endforeach

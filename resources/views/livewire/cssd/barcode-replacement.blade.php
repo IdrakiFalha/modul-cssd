@@ -36,14 +36,14 @@
                                 </div>
                             </div>
                             <button wire:click="removeCode({{ $package->id }})"
-                                    class="shrink-0 rounded-md p-1 text-slate-400 transition hover:bg-red-50 hover:text-red-600">
+                                    class="shrink-0 rounded-md p-1 text-slate-500 transition hover:bg-red-50 hover:text-red-600">
                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                                 </svg>
                             </button>
                         </div>
                     @empty
-                        <p class="rounded-lg border border-dashed border-slate-300 px-3 py-6 text-center text-sm text-slate-400">
+                        <p class="rounded-lg border border-dashed border-slate-300 px-3 py-6 text-center text-sm text-slate-500">
                             Belum ada barcode lama dipilih.
                         </p>
                     @endforelse
@@ -106,7 +106,7 @@
                 <div>
                     <label class="field-label" for="photo">Foto Set Terakit</label>
                     <input wire:model="photo" id="photo" type="file" accept="image/*" class="field-input !py-1.5">
-                    <p class="mt-1 text-xs text-slate-400">
+                    <p class="mt-1 text-xs text-slate-500">
                         Opsional tapi disarankan — jadi bukti visual isi set saat terjadi selisih.
                     </p>
                     @error('photo') <p class="field-error">{{ $message }}</p> @enderror

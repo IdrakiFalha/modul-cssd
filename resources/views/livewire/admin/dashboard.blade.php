@@ -1,5 +1,5 @@
 <div wire:poll.30s>
-    <x-page-header title="Dashboard Admin" subtitle="Ringkasan operasional dan master data SIM Alat CSSD.">
+    <x-page-header hero title="Dashboard Admin" subtitle="Ringkasan operasional dan master data SIM Alat CSSD.">
         <x-slot:actions>
             <a href="{{ route('admin.audit') }}" wire:navigate class="btn-primary">Telusur Alat</a>
         </x-slot:actions>
@@ -27,7 +27,7 @@
                class="card p-5 transition hover:border-teal-300 hover:shadow">
                 <div class="text-sm font-medium text-slate-700">{{ $row['zone']->label() }}</div>
                 <div class="mt-1 text-3xl font-semibold text-slate-900">{{ $row['count'] }}</div>
-                <div class="mt-1 text-xs text-slate-400">{{ $row['zone']->description() }}</div>
+                <div class="mt-1 text-xs text-slate-500">{{ $row['zone']->description() }}</div>
             </a>
         @endforeach
     </div>

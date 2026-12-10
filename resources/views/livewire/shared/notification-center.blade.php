@@ -22,7 +22,7 @@
                     <div class="min-w-0 flex-1">
                         <div class="text-sm font-medium text-slate-900">{{ $data['title'] ?? 'Notifikasi' }}</div>
                         <div class="mt-0.5 text-sm text-slate-600">{{ $data['message'] ?? '' }}</div>
-                        <div class="mt-1 text-xs text-slate-400">{{ $notification->created_at->diffForHumans() }}</div>
+                        <div class="mt-1 text-xs text-slate-500">{{ $notification->created_at->diffForHumans() }}</div>
                     </div>
 
                     <div class="flex shrink-0 items-center gap-2">
@@ -38,7 +38,7 @@
             @empty
                 <li class="px-5 py-12 text-center">
                     <div class="text-sm font-medium text-slate-600">Belum ada notifikasi</div>
-                    <div class="mt-1 text-sm text-slate-400">
+                    <div class="mt-1 text-sm text-slate-500">
                         Notifikasi muncul saat CSSD selesai mendata kiriman atau alat steril siap diterima.
                     </div>
                 </li>

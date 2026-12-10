@@ -32,7 +32,7 @@
                             <td>
                                 <div class="font-medium text-slate-900">{{ $set->name }}</div>
                                 @if ($set->description)
-                                    <div class="text-xs text-slate-400">{{ $set->description }}</div>
+                                    <div class="text-xs text-slate-500">{{ $set->description }}</div>
                                 @endif
                                 <div class="text-xs text-slate-500">Steril: {{ ($set->sterilization_method ?? \App\Enums\SterilizationMethod::Autoclave)->label() }}@unless ($set->sterilization_method) (default)@endunless</div>
                             </td>
@@ -130,7 +130,7 @@
                                 </div>
 
                                 <button type="button" wire:click="removeRow({{ $index }})"
-                                        class="mt-1 rounded-md p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-600"
+                                        class="mt-1 rounded-md p-1.5 text-slate-500 transition hover:bg-red-50 hover:text-red-600"
                                         title="Hapus baris">
                                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>

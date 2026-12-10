@@ -188,14 +188,14 @@
                                     <td class="text-slate-600">{{ $pickup->delivery_method->label() }}</td>
                                     <td>
                                         {{ $pickup->dispatched_at->format('d/m/Y H:i') }}
-                                        <div class="text-xs text-slate-400">oleh {{ $pickup->dispatchedBy->name }}</div>
+                                        <div class="text-xs text-slate-500">oleh {{ $pickup->dispatchedBy->name }}</div>
                                     </td>
                                     <td>
                                         @if ($pickup->isConfirmed())
                                             <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">
                                                 Dikonfirmasi
                                             </span>
-                                            <div class="mt-1 text-xs text-slate-400">
+                                            <div class="mt-1 text-xs text-slate-500">
                                                 {{ $pickup->confirmed_at->format('d/m/Y H:i') }} · {{ $pickup->confirmedBy?->name ?? '—' }}
                                             </div>
                                         @else
@@ -231,7 +231,7 @@
                         </span>
                     </button>
                 @empty
-                    <p class="text-sm text-slate-400">Belum ada alat di gudang steril.</p>
+                    <p class="text-sm text-slate-500">Belum ada alat di gudang steril.</p>
                 @endforelse
             </div>
 
@@ -241,15 +241,15 @@
                     <div wire:key="pp-{{ $pickup->id }}" class="mb-2 rounded-lg border border-slate-200 px-3 py-2">
                         <div class="flex items-center justify-between gap-2">
                             <span class="font-mono text-xs font-medium text-slate-700">{{ $pickup->pickup_number }}</span>
-                            <span class="text-xs text-slate-400">{{ $pickup->dispatched_at->format('d/m H:i') }}</span>
+                            <span class="text-xs text-slate-500">{{ $pickup->dispatched_at->format('d/m H:i') }}</span>
                         </div>
                         <div class="mt-0.5 text-sm text-slate-600">{{ $pickup->originUnit->name }}</div>
-                        <div class="text-xs text-slate-400">
+                        <div class="text-xs text-slate-500">
                             {{ $pickup->packages_count }} alat · {{ $pickup->delivery_method->label() }}
                         </div>
                     </div>
                 @empty
-                    <p class="text-sm text-slate-400">Tidak ada serah terima yang menggantung.</p>
+                    <p class="text-sm text-slate-500">Tidak ada serah terima yang menggantung.</p>
                 @endforelse
             </div>
         </div>

@@ -1,6 +1,6 @@
 <div>
-    <div class="rounded-2xl bg-linear-to-br from-teal-600 to-teal-800 px-6 py-10 text-white sm:px-10 sm:py-14">
-        <h1 class="text-2xl font-bold sm:text-3xl">Panduan Penggunaan</h1>
+    <div class="bg-hero relative overflow-hidden rounded-2xl px-6 py-10 text-white shadow-lift sm:px-10 sm:py-14">
+        <h1 class="text-display font-bold sm:text-hero">Panduan Penggunaan</h1>
         <p class="mt-2 max-w-xl text-sm text-teal-50 sm:text-base">
             Alur kerja, istilah, dan langkah tiap menu sesuai peran Anda — supaya tidak perlu bertanya
             manual ke tim IT untuk hal-hal dasar.

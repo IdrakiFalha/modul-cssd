@@ -85,7 +85,7 @@
                                 <input wire:model="catalogLines.{{ $index }}.quantity" type="number" min="1" max="99" class="field-input !w-20" title="Jumlah">
                                 @if (count($catalogLines) > 1)
                                 <button type="button" wire:click="removeCatalogLine({{ $index }})"
-                                        class="shrink-0 rounded-md p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-600" title="Hapus baris">&times;</button>
+                                        class="shrink-0 rounded-md p-1.5 text-slate-500 transition hover:bg-red-50 hover:text-red-600" title="Hapus baris">&times;</button>
                                 @endif
                             </div>
                         @endforeach

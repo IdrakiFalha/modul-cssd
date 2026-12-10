@@ -1,5 +1,5 @@
 <div wire:poll.15s>
-    <x-page-header :title="'Dashboard ' . auth()->user()->unit->name"
+    <x-page-header hero :title="'Dashboard ' . auth()->user()->unit->name"
                    subtitle="Posisi alat terbaru — tidak perlu telepon CSSD lagi.">
         <x-slot:actions>
             <a href="{{ route('unit.orders.create') }}" wire:navigate class="btn-primary">+ Buat Order</a>
@@ -38,7 +38,7 @@
         </div>
     @endif
 
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="hero-stats grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         @foreach ($trackedZones as $row)
             <button wire:click="$set('zoneFilter', '{{ $zoneFilter === $row['zone']->value ? '' : $row['zone']->value }}')"
                     wire:key="zone-{{ $row['zone']->value }}"
@@ -49,14 +49,14 @@
                     ])>
                 <div class="text-sm font-medium text-slate-700">{{ $row['zone']->label() }}</div>
                 <div class="mt-1 text-3xl font-semibold text-slate-900">{{ $row['count'] }}</div>
-                <div class="mt-1 text-xs text-slate-400">{{ $row['zone']->description() }}</div>
+                <div class="mt-1 text-xs text-slate-500">{{ $row['zone']->description() }}</div>
             </button>
         @endforeach
 
         <div class="card p-5">
             <div class="text-sm font-medium text-slate-700">Di Unit Ini</div>
             <div class="mt-1 text-3xl font-semibold text-slate-900">{{ $atUnitCount }}</div>
-            <div class="mt-1 text-xs text-slate-400">Sudah diambil / sedang dipakai</div>
+            <div class="mt-1 text-xs text-slate-500">Sudah diambil / sedang dipakai</div>
         </div>
     </div>
 
@@ -112,7 +112,7 @@
                                 <td class="font-mono text-xs text-slate-600">{{ $package->public_code }}</td>
                                 <td>
                                     <div class="font-medium text-slate-900">{{ $package->displayName() }}</div>
-                                    <div class="text-xs text-slate-400">{{ $package->displayQuantity() }}</div>
+                                    <div class="text-xs text-slate-500">{{ $package->displayQuantity() }}</div>
                                 </td>
                                 <td><x-state-pill :state="$package->zone()" /></td>
                                 <td class="text-slate-600">{{ $package->status->label() }}</td>
@@ -135,12 +135,12 @@
                        class="mb-2 block rounded-lg border border-slate-200 px-3 py-2 transition hover:border-teal-300 hover:bg-teal-50/40">
                         <div class="flex items-center justify-between gap-2">
                             <span class="font-mono text-xs font-medium text-slate-700">{{ $order->order_number }}</span>
-                            <span class="text-xs text-slate-400">{{ $order->sent_at->format('d/m H:i') }}</span>
+                            <span class="text-xs text-slate-500">{{ $order->sent_at->format('d/m H:i') }}</span>
                         </div>
                         <div class="mt-1"><x-state-pill :state="$order->status" :label="$order->statusLabel()" /></div>
                     </a>
                 @empty
-                    <p class="text-sm text-slate-400">Tidak ada order berjalan.</p>
+                    <p class="text-sm text-slate-500">Tidak ada order berjalan.</p>
                 @endforelse
 
                 @if ($awaitingIntake > 0)

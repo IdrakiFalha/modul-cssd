@@ -71,7 +71,7 @@
                                         <td>{{ $line->line_type->label() }}</td>
                                         <td>
                                             <div class="font-medium text-slate-900">{{ $line->subjectName() }}</div>
-                                            <div class="font-mono text-xs text-slate-400">{{ $line->subjectCode() }}</div>
+                                            <div class="font-mono text-xs text-slate-500">{{ $line->subjectCode() }}</div>
                                         </td>
                                         <td>{{ $line->quantity }}</td>
                                         <td class="text-slate-500">{{ $line->notes ?? '—' }}</td>
@@ -191,7 +191,7 @@
                             @foreach ($declaredPackages as $package)
                                 <li class="flex items-center justify-between gap-2">
                                     <span class="text-slate-700">{{ $package->displayName() }}</span>
-                                    <span class="font-mono text-xs text-slate-400">{{ $package->public_code }}</span>
+                                    <span class="font-mono text-xs text-slate-500">{{ $package->public_code }}</span>
                                 </li>
                             @endforeach
                         @endif
@@ -230,7 +230,7 @@
                                     {{ $event->occurred_at->format('d/m/Y H:i') }} · {{ $event->actorName() }}
                                 </div>
                                 @if ($event->note)
-                                    <div class="mt-0.5 text-xs text-slate-400">{{ $event->note }}</div>
+                                    <div class="mt-0.5 text-xs text-slate-500">{{ $event->note }}</div>
                                 @endif
                             </div>
                         </li>

@@ -34,7 +34,7 @@
     <div x-show="cameraOn" x-cloak class="mt-4">
         <video x-ref="video" class="w-full rounded-lg bg-slate-900" style="max-height: 320px"></video>
         <p x-show="cameraError" x-cloak class="field-error" x-text="cameraError"></p>
-        <p class="mt-1.5 text-xs text-slate-400">
+        <p class="mt-1.5 text-xs text-slate-500">
             Kamera butuh koneksi HTTPS. Bila kamera tidak muncul saat diakses lewat jaringan RS,
             pastikan alamatnya memakai https.
         </p>
