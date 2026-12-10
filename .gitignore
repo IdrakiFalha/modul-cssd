@@ -25,3 +25,8 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Lingkungan lokal & test — jangan ikut ke server/repo
+/.env.local
+/.env.testing
+/vendor-dev/

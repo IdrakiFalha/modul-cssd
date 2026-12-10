@@ -65,6 +65,7 @@ class PageRenderTest extends TestCase
             ->set('pickup_location_id', 'other')
             ->set('new_location_name', 'OK 2 Gedung A')
             ->set('photos', [UploadedFile::fake()->image('kondisi.jpg')])
+            ->call('addCatalogLine')
             ->set('catalogLines.0.instrument_set_id', (string) InstrumentSet::firstWhere('code', 'SET-MINOR')->id)
             ->call('save');
 
@@ -97,10 +98,6 @@ class PageRenderTest extends TestCase
             foreach ($this->order->packages as $b) {
                 $component->set('cycleId', (string) $cycles[$b->fresh()->effectiveSterilizationMethod()->value]);
                 $component->call('handleScan', $b->public_code, 'hid_scanner');
-            }
-
-            if ($station === ScanStation::Sterilizing) {
-                $this->finishRunningCycles($this->cssd);
             }
         }
 
@@ -209,15 +206,5 @@ class PageRenderTest extends TestCase
         return \App\Models\Sterilizer::active()->get()
             ->mapWithKeys(fn ($s) => [$s->method->value => $service->start($s, $operator)->id])
             ->all();
-    }
-
-    /** Mesin selesai & lolos untuk semua siklus yang berjalan (sebelum cek label steril). */
-    private function finishRunningCycles(\App\Models\User $operator): void
-    {
-        $service = app(\App\Services\SterilizationCycleService::class);
-
-        foreach (\App\Models\SterilizationCycle::running()->get() as $cycle) {
-            $service->finish($cycle, ['chemical_indicator_pass' => true], $operator);
-        }
     }
 }

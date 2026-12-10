@@ -74,6 +74,7 @@ class FullCycleTest extends TestCase
             ->set('pickup_location_id', 'other')
             ->set('new_location_name', 'OK 3 Gedung A')
             ->set('photos', [UploadedFile::fake()->image('kondisi.jpg')])
+            ->call('addCatalogLine')
             ->set('catalogLines.0.instrument_set_id', (string) $setMinor->id)
             ->set('catalogLines.0.quantity', 2)
             ->call('save')
@@ -143,10 +144,6 @@ class FullCycleTest extends TestCase
                 // Stasiun Sterilisasi: paket masuk siklus mesin dengan metode yang cocok.
                 $component->set('cycleId', (string) $cycles[$package->fresh()->effectiveSterilizationMethod()->value]);
                 $component->call('handleScan', $package->public_code, 'hid_scanner');
-            }
-
-            if ($station === ScanStation::Sterilizing) {
-                $this->finishRunningCycles($this->cssd);
             }
 
             foreach ($packages as $package) {
@@ -219,7 +216,7 @@ class FullCycleTest extends TestCase
             ->set('pickup_location_id', 'other')
             ->set('new_location_name', 'OK 3 Gedung A')
             ->set('photos', [UploadedFile::fake()->image('kondisi2.jpg')])
-            ->set('catalogLines.0.instrument_set_id', (string) $first->instrument_set_id)
+            ->set('declaredLines.0.package_id', (string) $first->id)
             ->call('save')
             ->assertHasNoErrors();
 
@@ -288,6 +285,7 @@ class FullCycleTest extends TestCase
             ->assertSet('handover_method', 'unit_delivery')
             ->set('courier_name', '')
             ->set('photos', [UploadedFile::fake()->image('a.jpg')])
+            ->call('addCatalogLine')
             ->set('catalogLines.0.instrument_set_id', (string) InstrumentSet::first()->id)
             ->call('save')
             ->assertHasErrors('courier_name');
@@ -304,7 +302,7 @@ class FullCycleTest extends TestCase
             ->set('new_location_name', 'OK 1')
             ->set('photos', [UploadedFile::fake()->image('a.jpg')])
             ->call('save')
-            ->assertHasErrors('catalogLines.0.instrument_set_id');
+            ->assertHasErrors('declaredLines');
 
         $this->assertSame(0, DeliveryOrder::count());
     }
@@ -471,15 +469,5 @@ class FullCycleTest extends TestCase
         return \App\Models\Sterilizer::active()->get()
             ->mapWithKeys(fn ($s) => [$s->method->value => $service->start($s, $operator)->id])
             ->all();
-    }
-
-    /** Mesin selesai & lolos untuk semua siklus yang berjalan (sebelum cek label steril). */
-    private function finishRunningCycles(\App\Models\User $operator): void
-    {
-        $service = app(\App\Services\SterilizationCycleService::class);
-
-        foreach (\App\Models\SterilizationCycle::running()->get() as $cycle) {
-            $service->finish($cycle, ['chemical_indicator_pass' => true], $operator);
-        }
     }
 }
