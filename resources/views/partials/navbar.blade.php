@@ -15,6 +15,9 @@
                 ['route' => 'cssd.cycles', 'label' => 'Mesin & Siklus', 'icon' => 'refresh'],
                 ['route' => 'admin.users', 'label' => 'Pengguna', 'icon' => 'users'],
             ],
+            'Laporan' => [
+                ['route' => 'cssd.report', 'label' => 'Rekap Bulanan', 'icon' => 'chart'],
+            ],
             'Bantuan' => [
                 ['route' => 'guide', 'label' => 'Panduan Penggunaan', 'icon' => 'help'],
             ],
@@ -31,6 +34,9 @@
                 ['route' => 'cssd.barcode-replacement', 'label' => 'Ganti Barcode', 'icon' => 'refresh'],
                 ['route' => 'cssd.labels', 'label' => 'Cetak Label', 'icon' => 'printer'],
                 ['route' => 'cssd.distribution', 'label' => 'Distribusi', 'icon' => 'truck'],
+            ],
+            'Laporan' => [
+                ['route' => 'cssd.report', 'label' => 'Rekap Bulanan', 'icon' => 'chart'],
             ],
             'Bantuan' => [
                 ['route' => 'guide', 'label' => 'Panduan Penggunaan', 'icon' => 'help'],
@@ -54,6 +60,7 @@
     $unreadCount = $user->unreadNotifications()->count();
 
     $icons = [
+        'chart' => 'M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z',
         'home' => 'M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75',
         'search' => 'M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z',
         'building' => 'M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75',

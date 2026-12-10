@@ -241,6 +241,23 @@ return [
             'Paket kedaluwarsa tidak bisa diantar. Klik **Sterilisasi Ulang** untuk mengembalikannya ke pengemasan.',
             'Nomor PU lama bisa dicari di **Riwayat Distribusi**.',
         ],
+        'next' => ['cssd.report', 'Rekap Bulanan'],
+    ],
+
+    'cssd.report' => [
+        'title' => 'Rekap Bulanan',
+        'purpose' => 'Ringkasan kerja CSSD satu bulan: order, paket didata, lolos steril, diserahkan, siklus mesin, waktu proses, dan kejadian yang perlu ditinjau (recall, kedaluwarsa, hilang). Semua angka dihitung otomatis dari jejak audit.',
+        'steps' => [
+            'Pilih bulan di kotak **Bulan**, atau pakai tombol **Sebelumnya** / **Berikutnya**.',
+            'Periksa **Kejadian yang Perlu Ditinjau** — kartu bertanda "Perlu tinjau" dibahas di rapat mutu.',
+            'Klik **Unduh Excel (CSV)** untuk mengolah angka di Excel.',
+            'Klik **Cetak / Simpan PDF** untuk laporan tertulis (pilih "Simpan sebagai PDF" di jendela cetak).',
+        ],
+        'notes' => [
+            'Bulan berjalan masih bisa bertambah sampai akhir bulan. Bulan yang sudah lewat bersifat final.',
+            'Paket dihitung menurut unit pemiliknya, bukan unit pembuat order.',
+            'Rekap tidak menyimpan data baru, jadi bulan lama selalu bisa dibuka ulang dengan hasil yang sama.',
+        ],
     ],
 
     'cssd.audit' => [

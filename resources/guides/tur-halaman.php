@@ -144,6 +144,17 @@ return [
         ['target' => 'text:Riwayat Distribusi', 'closest' => '.card', 'title' => 'Riwayat', 'body' => 'Cari nomor PU lama di sini.'],
     ],
 
+    'cssd.report' => [
+        $panel,
+        ['target' => '[data-tour="month-picker"]', 'title' => 'Pilih bulan', 'body' => 'Ganti bulan yang direkap. Bulan berjalan masih bisa bertambah.'],
+        ['target' => '[data-tour="report-summary"]', 'title' => 'Ringkasan', 'body' => 'Order masuk, paket didata, lolos steril, dan diserahkan ke unit.'],
+        ['target' => '[data-tour="report-time"]', 'title' => 'Waktu proses', 'body' => 'Rata-rata dan median lama paket dari didata sampai masuk gudang steril.'],
+        ['target' => '[data-tour="report-issues"]', 'title' => 'Perlu ditinjau', 'body' => 'Recall, kedaluwarsa, hilang, dan rusak. Bahan rapat mutu bulanan.'],
+        ['target' => '[data-tour="report-cycles"]', 'title' => 'Siklus mesin', 'body' => 'Jumlah siklus per metode, yang lolos dan gagal.'],
+        ['target' => '[data-tour="report-units"]', 'title' => 'Per unit', 'body' => 'Beban kerja dan kejadian menurut unit pemilik alat.'],
+        ['target' => '[data-tour="header-actions"]', 'title' => 'Ekspor', 'body' => 'Unduh CSV untuk Excel, atau cetak / simpan sebagai PDF.'],
+    ],
+
     'cssd.audit' => [
         $panel,
         ['target' => 'input[type="search"]', 'title' => 'Kotak cari', 'body' => 'Kode paket CSSD-…, nama alat, nomor order DO-…, atau nomor siklus LD-….'],

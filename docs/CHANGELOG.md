@@ -172,3 +172,25 @@ ditambahkan supaya target tur tidak bergantung pada susunan class.
 **Dicek:** setiap halaman diaudit di browser untuk mencari langkah yang elemennya tidak ketemu. Yang tersisa
 hanya yang memang bergantung data atau peran. Contoh: daftar mesin khusus admin, dan tombol Serahkan baru
 muncul setelah unit dipilih. Full test suite: **77/77 lulus**.
+
+## Fase 11 — Rekap bulanan CSSD
+
+**Tujuan:** laporan kerja CSSD per bulan untuk laporan instalasi dan akreditasi, tanpa input tambahan dari petugas.
+
+**Halaman:** menu **Laporan → Rekap Bulanan** (`/cssd/rekap`, untuk Admin dan Petugas CSSD; unit ditolak 403).
+
+**Isi rekap (bulan dipilih lewat kotak Bulan / Sebelumnya / Berikutnya, `?bulan=YYYY-MM`)**
+
+- Ringkasan: order masuk (CITO, dibatalkan), paket didata, paket lolos steril, paket diserahkan (jumlah serah terima & yang dikonfirmasi).
+- Waktu proses: rata-rata dan median dari paket didata sampai lolos steril masuk gudang, serta rata-rata waktu konfirmasi terima unit.
+- Kejadian yang perlu ditinjau: recall siklus gagal, kedaluwarsa, hilang, tidak dipakai lagi. Angka > 0 diberi tulisan "Perlu tinjau" (tidak hanya warna).
+- Siklus mesin per metode: jumlah siklus, lolos, gagal, paket.
+- Per unit: order, CITO, paket didata, paket diserahkan, hilang (menurut unit pemilik paket).
+
+**Ekspor:** **Unduh Excel (CSV)** dipisah titik koma + BOM UTF-8 supaya langsung rapi di Excel berbahasa Indonesia; **Cetak / Simpan PDF** lewat jendela cetak browser (menu, panel panduan, dan tombol disembunyikan saat cetak).
+
+**Cara hitung:** semua angka dihitung dari jejak audit yang sudah ada (`package_events`, `sterilization_cycles`, `pickups`, `delivery_orders`) di `app/Services/MonthlyReportService.php`. Tidak ada tabel baru, jadi bulan lama selalu bisa dibuka ulang dengan hasil yang sama. Bulan masa depan / format salah otomatis jatuh ke bulan berjalan.
+
+**Catatan data demo:** data demo dibuat serentak saat seed, jadi waktu proses di demo tampil 0 jam. Di data nyata angkanya terisi.
+
+**Test:** `MonthlyReportTest` (5 test): angka hanya menghitung kejadian di bulan terpilih (dengan pengecoh di bulan sebelah), bulan kosong tanpa error, hak akses, validasi bulan, isi ekspor CSV.

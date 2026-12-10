@@ -15,7 +15,7 @@
 @endphp
 
 @if ($guide)
-    <div wire:ignore data-tour="page-guide" {{ $attributes->class('page-guide relative mb-5 text-slate-800') }}
+    <div wire:ignore data-tour="page-guide" {{ $attributes->class('page-guide relative mb-5 text-slate-800 print:hidden') }}
          x-data="{
              key: @js('cssd-panduan:' . $routeName),
              open: true,
