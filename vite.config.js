@@ -9,7 +9,11 @@ export default defineConfig({
             input: ['resources/css/app.css', 'resources/js/app.js'],
             refresh: true,
             fonts: [
-                bunny('Instrument Sans', {
+                // Di-hosting sendiri saat build (tidak memanggil CDN font saat aplikasi jalan).
+                bunny('Plus Jakarta Sans', {
+                    weights: [600, 700],
+                }),
+                bunny('Inter', {
                     weights: [400, 500, 600],
                 }),
             ],

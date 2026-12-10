@@ -8,13 +8,11 @@
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
     <link rel="icon" type="image/png" href="{{ asset('images/favicon-192.png') }}" sizes="192x192">
     <link rel="apple-touch-icon" href="{{ asset('images/apple-touch-icon.png') }}">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    {{ \Illuminate\Support\Facades\Vite::fonts() }}
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
-<body class="flex h-full items-center justify-center bg-linear-to-br from-slate-50 via-slate-100 to-teal-50/50 p-4 antialiased">
+<body class="bg-ambient flex h-full items-center justify-center p-3 font-sans text-slate-800 antialiased">
     {{ $slot }}
     @livewireScripts
 </body>

@@ -5,23 +5,169 @@
 @source '../views';
 @source '../../app/Livewire';
 
+/*
+ * TOKEN DESAIN — satu-satunya tempat nilai warna/px mentah boleh ditulis.
+ * Gaya "modern soft glass": lengkung besar, bayangan halus berwarna brand,
+ * kaca buram, latar ambient lembut. Palet TIDAK berubah: semua peran warna
+ * merujuk ke token yang sudah dipakai proyek (lihat docs/CHANGELOG.md, fase 6).
+ *
+ *   brand          = teal-600  (warna situs RS)
+ *   brand gelap    = teal-700 … teal-900
+ *   brand muda     = teal-200
+ *   aksen-2        = sky (sudah dipakai untuk kotak info)
+ *   aksen-3        = emerald (sudah dipakai untuk status sukses)
+ *   permukaan hangat = amber-50
+ *   teks gelap     = slate-900
+ */
 @theme {
-    --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-display: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
     /* Brand teal — matches rskemenkessurabaya.go.id (--hp-primary / --hp-primary-dark) */
     --color-teal-600: #0e9f8d;
     --color-teal-700: #008765;
+
+    /* Radius */
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 24px;
+    --radius-2xl: 32px;
+    --radius-full: 999px;
+
+    /* Bayangan: warna teks gelap + brand gelap, alpha kecil */
+    --shadow-card: 0 1px 2px color-mix(in oklab, var(--color-slate-900) 4%, transparent),
+        0 6px 20px -8px color-mix(in oklab, var(--color-teal-700) 14%, transparent);
+    --shadow-lift: 0 2px 4px color-mix(in oklab, var(--color-slate-900) 5%, transparent),
+        0 16px 32px -12px color-mix(in oklab, var(--color-teal-700) 25%, transparent);
+
+    /* Lebar konten maksimum & tinggi kontrol */
+    --container-content: 1200px;
+    --spacing-control: 48px;
+    --spacing-nav-item: 44px;
+    --spacing-shell-gap: 12px;
+
+    /* Skala tipografi (ukuran / tinggi baris) */
+    --text-hero: 40px;
+    --text-hero--line-height: 48px;
+    --text-display: 32px;
+    --text-display--line-height: 40px;
+    --text-heading-lg: 24px;
+    --text-heading-lg--line-height: 32px;
+    --text-heading: 20px;
+    --text-heading--line-height: 28px;
+    --text-title: 18px;
+    --text-title--line-height: 26px;
+    --text-body: 16px;
+    --text-body--line-height: 24px;
+    --text-small: 14px;
+    --text-small--line-height: 20px;
+    --text-caption: 12px;
+    --text-caption--line-height: 16px;
+
+    /* Gerak: hanya transform + opacity */
+    --ease-soft: cubic-bezier(0.16, 1, 0.3, 1);
+    --animate-rise-in: rise-in 450ms var(--ease-soft) backwards;
+
+    @keyframes rise-in {
+        from {
+            opacity: 0;
+            transform: translateY(8px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
 }
 
 [x-cloak] {
     display: none !important;
 }
 
+/* .grid / .flex mengalahkan atribut hidden — kembalikan perilaku bawaan. */
+[hidden] {
+    display: none !important;
+}
+
+@layer base {
+    h1,
+    h2,
+    h3,
+    .font-display {
+        font-family: var(--font-display);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        html {
+            scroll-behavior: smooth;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+/* Utility gaya kaca — dipakai sebagai class biasa di komponen. */
+@utility bg-ambient {
+    background-color: var(--color-slate-50);
+    background-image:
+        radial-gradient(40rem 40rem at 0% 0%, color-mix(in oklab, var(--color-teal-200) 22%, transparent), transparent 70%),
+        radial-gradient(40rem 40rem at 100% 0%, color-mix(in oklab, var(--color-sky-200) 12%, transparent), transparent 70%),
+        radial-gradient(36rem 36rem at 100% 55%, color-mix(in oklab, var(--color-emerald-200) 10%, transparent), transparent 70%),
+        radial-gradient(40rem 40rem at 0% 100%, color-mix(in oklab, var(--color-amber-50) 95%, transparent), transparent 70%);
+    background-attachment: fixed;
+}
+
+@utility glass {
+    background-color: color-mix(in oklab, var(--color-white) 72%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(1.5);
+    backdrop-filter: blur(20px) saturate(1.5);
+}
+
+/* Kaca yang lebih pekat, untuk panel yang menumpuk di atas konten (dropdown HP, kartu statistik). */
+@utility glass-solid {
+    background-color: color-mix(in oklab, var(--color-white) 95%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(1.5);
+    backdrop-filter: blur(20px) saturate(1.5);
+}
+
+/*
+ * Hero: brand gelap → brand gelap menengah + 2 glow aksen.
+ * Sengaja tidak memakai teal-600 sebagai ujung gradien: teks putih di atas
+ * teal-600 hanya ±3,2:1 (gagal WCAG AA). Glow memakai shade 700 supaya titik
+ * terkuatnya tetap ≥4,5:1 untuk teks putih (lihat CHANGELOG fase 6).
+ */
+@utility bg-hero {
+    background-color: var(--color-teal-900);
+    background-image:
+        radial-gradient(28rem 18rem at 100% 0%, color-mix(in oklab, var(--color-emerald-700) 45%, transparent), transparent 70%),
+        radial-gradient(28rem 18rem at 0% 100%, color-mix(in oklab, var(--color-sky-700) 55%, transparent), transparent 70%),
+        linear-gradient(135deg, var(--color-teal-900), var(--color-teal-800) 55%, var(--color-teal-700));
+}
+
+/* Section berwarna: gradien diagonal lembut permukaan muda → permukaan aksen. */
+@utility bg-section {
+    background-image: linear-gradient(135deg, var(--color-teal-50), color-mix(in oklab, var(--color-sky-50) 80%, var(--color-white)));
+}
+
+@utility shell-gap {
+    margin: var(--spacing-shell-gap);
+}
+
 /* Utility bersama supaya form & tabel konsisten di seluruh modul. */
 @layer components {
     .card {
-        @apply rounded-xl border border-slate-200 bg-white shadow-sm;
+        @apply animate-rise-in rounded-xl border border-slate-200/80 bg-white shadow-card;
     }
 
     .field-label {
@@ -29,28 +175,32 @@
     }
 
     .field-input {
-        @apply w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm
-               focus:border-teal-500 focus:ring-1 focus:ring-teal-500
+        @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-xs
+               transition-[border-color,box-shadow] duration-200 ease-soft
+               focus:border-teal-600 focus:ring-2 focus:ring-teal-600/25
                disabled:bg-slate-100 disabled:text-slate-500;
     }
 
     .field-error {
-        @apply mt-1 text-sm text-red-600;
+        @apply mt-1 text-sm text-red-700;
     }
 
     .btn-primary {
-        @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2
-               text-sm font-semibold text-white transition hover:bg-teal-700 disabled:opacity-60;
+        @apply inline-flex min-h-control items-center justify-center gap-1.5 rounded-sm bg-teal-700 px-5 py-2
+               text-sm font-semibold text-white shadow-card transition-[transform,opacity] duration-200 ease-soft
+               hover:bg-teal-800 active:scale-[0.98] disabled:opacity-60 disabled:active:scale-100;
     }
 
     .btn-secondary {
-        @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300
-               bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50;
+        @apply inline-flex min-h-control items-center justify-center gap-1.5 rounded-sm border border-slate-300
+               bg-white px-5 py-2 text-sm font-medium text-slate-700 transition-[transform,opacity] duration-200 ease-soft
+               hover:bg-slate-50 active:scale-[0.98];
     }
 
     .btn-danger {
-        @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-300
-               bg-white px-3 py-1.5 text-sm font-medium text-red-700 transition hover:bg-red-50;
+        @apply inline-flex min-h-control items-center justify-center gap-1.5 rounded-sm border border-red-300
+               bg-white px-4 py-1.5 text-sm font-medium text-red-700 transition-[transform,opacity] duration-200 ease-soft
+               hover:bg-red-50 active:scale-[0.98];
     }
 
     .table-base {
@@ -58,7 +208,7 @@
     }
 
     .table-base thead th {
-        @apply border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-semibold
+        @apply border-b border-slate-200 bg-slate-50/80 px-4 py-3 text-xs font-semibold
                uppercase tracking-wide text-slate-500;
     }
 
@@ -67,6 +217,6 @@
     }
 
     .table-base tbody tr:hover {
-        @apply bg-slate-50/60;
+        @apply bg-teal-50/40;
     }
 }
