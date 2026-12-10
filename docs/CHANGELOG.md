@@ -194,3 +194,15 @@ muncul setelah unit dipilih. Full test suite: **77/77 lulus**.
 **Catatan data demo:** data demo dibuat serentak saat seed, jadi waktu proses di demo tampil 0 jam. Di data nyata angkanya terisi.
 
 **Test:** `MonthlyReportTest` (5 test): angka hanya menghitung kejadian di bulan terpilih (dengan pengecoh di bulan sebelah), bulan kosong tanpa error, hak akses, validasi bulan, isi ekspor CSV.
+
+## Fase 12 — Dokumen UAT
+
+**Tujuan:** panduan uji terima oleh pengguna asli (petugas CSSD, perawat unit/IBS, admin) sebelum dipakai sungguhan.
+
+- `docs/UAT.md` berisi 40 skenario: Unit/IBS (13), Petugas CSSD (15), Admin (8), Umum (4).
+- Tiap skenario: langkah dengan nama tombol persis, hasil yang diharapkan, test otomatis yang sudah
+  memeriksa logikanya, serta kolom Hasil (L/G) dan Catatan untuk diisi penguji.
+- Bagian E memuat pertanyaan terbuka dari `docs/ALUR_SISTEM.md` bagian 10, ditambah pertanyaan soal isi rekap bulanan.
+- Kriteria diterima: semua skenario keselamatan pasien lulus; yang gagal dicatat sebagai GitHub Issue berlabel `uat`.
+
+UAT belum dijalankan. Dokumen ini disiapkan untuk diisi tim QA bersama petugas CSSD dan unit.
