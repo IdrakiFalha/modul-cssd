@@ -15,7 +15,7 @@
     $inputId = 'scan-' . \Illuminate\Support\Str::random(6);
 @endphp
 
-<div x-data="scanInput()" x-on:scan-processed.window="refocus()">
+<div data-tour="scan-input" x-data="scanInput()" x-on:scan-processed.window="refocus()">
     <div class="flex items-center justify-between gap-3">
         <label class="field-label !mb-0" for="{{ $inputId }}">{{ $label }}</label>
         <button type="button" x-on:click="toggleCamera()"

@@ -293,3 +293,107 @@
     box-shadow: var(--shadow-lift);
     overflow: hidden;
 }
+
+/*
+ * Tur interaktif (resources/js/page-tour.js). Posisi diberikan JS lewat custom
+ * property --x/--y/--w/--h; yang dianimasikan hanya transform & opacity.
+ */
+.tour-root {
+    position: fixed;
+    inset: 0;
+    z-index: 95;
+}
+
+.tour-spotlight {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: var(--w, 0);
+    height: var(--h, 0);
+    transform: translate(var(--x, 50vw), var(--y, 50vh));
+    border-radius: var(--radius-lg);
+    box-shadow: 0 0 0 200vmax color-mix(in oklab, var(--color-slate-900) 55%, transparent);
+    outline: 2px solid var(--color-white);
+    pointer-events: none;
+    transition: transform 350ms var(--ease-soft);
+}
+
+.tour-card {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: min(22rem, calc(100vw - 2 * var(--spacing-shell-gap)));
+    transform: translate(var(--x, 0), var(--y, 0));
+    border: 1px solid color-mix(in oklab, var(--color-white) 60%, transparent);
+    border-radius: var(--radius-xl);
+    padding: calc(var(--spacing) * 5);
+    color: var(--color-slate-800);
+    box-shadow: var(--shadow-lift);
+    background-color: color-mix(in oklab, var(--color-white) 95%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(1.5);
+    backdrop-filter: blur(20px) saturate(1.5);
+    transition: transform 350ms var(--ease-soft), opacity 200ms var(--ease-soft);
+    animation: var(--animate-rise-in);
+}
+
+.tour-card:focus-visible {
+    outline: 2px solid var(--color-teal-700);
+    outline-offset: 2px;
+}
+
+.tour-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.tour-count {
+    font-size: var(--text-caption);
+    line-height: var(--text-caption--line-height);
+    font-weight: 600;
+    color: var(--color-teal-800);
+    font-variant-numeric: tabular-nums;
+}
+
+.tour-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--spacing-nav-item);
+    min-height: var(--spacing-nav-item);
+    margin: calc(var(--spacing) * -2.5);
+    border-radius: var(--radius-full);
+    color: var(--color-slate-600);
+}
+
+.tour-close:hover {
+    background-color: var(--color-slate-100);
+    color: var(--color-slate-900);
+}
+
+.tour-title {
+    margin-top: calc(var(--spacing) * 1);
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+    font-weight: 700;
+    color: var(--color-slate-900);
+}
+
+.tour-body {
+    margin-top: calc(var(--spacing) * 1);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    color: var(--color-slate-700);
+}
+
+.tour-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: calc(var(--spacing) * 2);
+    margin-top: calc(var(--spacing) * 4);
+}
+
+.tour-actions [disabled] {
+    opacity: 0.45;
+    pointer-events: none;
+}

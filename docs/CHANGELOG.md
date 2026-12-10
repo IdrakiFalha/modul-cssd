@@ -135,3 +135,40 @@ halaman utama tiap peran menampilkan panelnya, dan HTML di teks tetap di-escape.
 
 **Dicek di** 390/768/1280px: Dashboard CSSD/Unit/Admin, Order Masuk, Stasiun Scan, Siklus Mesin, Buat Order,
 Pendataan Alat, Telusur Alat. Tidak ada scroll horizontal.
+
+## Fase 10 — Tur interaktif per halaman
+
+**Tujuan:** menunjukkan langsung **di mana** tombol dan bagian penting berada, bukan hanya menjelaskannya.
+
+**Cara pakai:** klik **▶ Tur interaktif** di judul panel panduan. Di HP tombolnya bertuliskan "Tur".
+
+**Perilaku**
+
+- Layar diredupkan, kecuali elemen yang sedang dijelaskan (spotlight). Kartu penjelasan menampilkan nomor
+  ("3 / 8"), judul, isi, dan tombol **Kembali**, **Lanjut** (di langkah terakhir: **Selesai**), dan **✕**.
+- Keyboard: **→** lanjut, **←** kembali, **Esc** tutup. Tab berputar di dalam kartu saja.
+- Kartu `role="dialog"` menerima fokus. Setelah tur ditutup, fokus kembali ke tombol tur.
+- Halaman di-scroll otomatis ke elemen. Kartu ditaruh di bawah elemen bila muat, kalau tidak di atasnya,
+  dan selalu dijepit di dalam layar (dicek di 390 dan 1280px).
+- **Langkah yang elemennya tidak ada atau tersembunyi dilewati otomatis**, dan nomor urut menyesuaikan.
+  Contoh: langkah "Siklus mesin" di Stasiun Scan hanya muncul saat tahap Sterilisasi dipilih, dan banner
+  CITO hanya dijelaskan bila memang ada order CITO.
+- Selama tur, **shortcut keyboard halaman tidak terpicu**. Contoh: Enter tidak mengirim kode di input scan.
+- Animasi hanya `transform`/`opacity` dengan easing token. Mati bila pengguna memilih *reduce motion*.
+- Tur ditutup otomatis saat pindah halaman (`wire:navigate`).
+- Tanpa library atau CDN, jadi tetap jalan di jaringan RS tanpa internet.
+
+**Data terpisah dari logika**
+
+| File | Isi |
+|---|---|
+| `resources/guides/tur-halaman.php` | Langkah tur per route: `target` (selektor CSS atau `text:<label di layar>`), `closest` (opsional, pembungkus yang disorot), `title`, `body` |
+| `resources/js/page-tour.js` | Mesin tur (vanilla JS), di-import dari `app.js` |
+| `resources/css/app.css` | Gaya `.tour-*` di akhir file, memakai token yang sudah ada |
+
+Penanda `data-tour="header-actions"` (tombol di header halaman) dan `data-tour="scan-input"` (komponen scan)
+ditambahkan supaya target tur tidak bergantung pada susunan class.
+
+**Dicek:** setiap halaman diaudit di browser untuk mencari langkah yang elemennya tidak ketemu. Yang tersisa
+hanya yang memang bergantung data atau peran. Contoh: daftar mesin khusus admin, dan tombol Serahkan baru
+muncul setelah unit dipilih. Full test suite: **77/77 lulus**.

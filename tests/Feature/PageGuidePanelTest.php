@@ -10,16 +10,17 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Panel "Panduan: <halaman>" (resources/guides/panduan-halaman.php).
+ * Panel "Panduan: <halaman>" dan data tur interaktif (resources/guides/*.php).
  */
 class PageGuidePanelTest extends TestCase
 {
     use RefreshDatabase;
 
     #[Test]
-    public function data_panduan_merujuk_route_yang_ada_dan_lengkap(): void
+    public function data_panduan_dan_tur_merujuk_route_yang_ada_dan_lengkap(): void
     {
         $guides = require resource_path('guides/panduan-halaman.php');
+        $tours = require resource_path('guides/tur-halaman.php');
 
         foreach ($guides as $route => $guide) {
             $this->assertTrue(Route::has($route), "Panduan untuk route tak dikenal: {$route}");
@@ -30,10 +31,19 @@ class PageGuidePanelTest extends TestCase
                 $this->assertTrue(Route::has($guide['next'][0]), "Tautan 'Berikutnya' {$route} ke route tak dikenal: {$guide['next'][0]}");
             }
         }
+
+        foreach ($tours as $route => $steps) {
+            $this->assertArrayHasKey($route, $guides, "Tur {$route} tanpa panel panduan (tombol tur ada di panel).");
+            foreach ($steps as $i => $step) {
+                foreach (['target', 'title', 'body'] as $field) {
+                    $this->assertNotEmpty($step[$field] ?? null, "Langkah tur {$route}#{$i} belum punya '{$field}'.");
+                }
+            }
+        }
     }
 
     #[Test]
-    public function halaman_menampilkan_panel_panduan(): void
+    public function halaman_menampilkan_panel_panduan_dan_tombol_tur(): void
     {
         $this->seed(DatabaseSeeder::class);
 
@@ -48,7 +58,9 @@ class PageGuidePanelTest extends TestCase
             foreach ($pages as $url => $title) {
                 $this->get($url)
                     ->assertOk()
-                    ->assertSee('Panduan: ' . $title);
+                    ->assertSee('Panduan: ' . $title)
+                    ->assertSee('data-tour-start', false)
+                    ->assertSee('data-page-tour', false);
             }
         }
     }
