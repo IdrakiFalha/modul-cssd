@@ -5,9 +5,11 @@ namespace App\Services;
 use App\Enums\BatchType;
 use App\Enums\DeliveryOrderStatus;
 use App\Enums\ItemBatchStatus;
+use App\Enums\ZoneBucket;
 use App\Models\DeliveryOrder;
 use App\Models\DeliveryOrderEvent;
 use App\Models\DeliveryOrderLine;
+use App\Models\DeliveryOrderLineItemCheck;
 use App\Models\ItemBatch;
 use App\Models\User;
 use App\Notifications\IntakeRecorded;
@@ -23,9 +25,8 @@ class DeliveryOrderService
     ) {}
 
     /**
-     * Unit membuat tiket pengiriman alat kotor ke CSSD.
-     *
-     * @param  array{courier_name: string, sent_at: string|\DateTimeInterface, box_count: int, notes?: ?string}  $attributes
+     * Unit membuat tiket pengiriman. Hanya informasi dasar — rincian alat
+     * sengaja tidak diminta di sini karena pendataan fisik tugas CSSD.
      */
     public function create(User $submitter, array $attributes): DeliveryOrder
     {
@@ -37,17 +38,15 @@ class DeliveryOrderService
                 'courier_name' => $attributes['courier_name'],
                 'sent_at' => $attributes['sent_at'],
                 'box_count' => $attributes['box_count'],
+                'is_cito' => $attributes['is_cito'] ?? false,
+                'needed_at' => $attributes['needed_at'] ?? null,
+                'pickup_location' => $attributes['pickup_location'] ?? null,
                 'notes' => $attributes['notes'] ?? null,
+                'photos' => $attributes['photos'] ?? null,
                 'status' => DeliveryOrderStatus::PendingCssdIntake,
             ]);
 
-            $this->recordEvent(
-                $order,
-                null,
-                DeliveryOrderStatus::PendingCssdIntake,
-                $submitter,
-                'Order dibuat oleh unit.',
-            );
+            $this->recordEvent($order, null, DeliveryOrderStatus::PendingCssdIntake, $submitter, 'Order dibuat oleh unit.');
 
             return $order;
         });
@@ -56,11 +55,11 @@ class DeliveryOrderService
     /**
      * CSSD menyimpan hasil pendataan fisik ("Simpan Pendataan").
      *
-     * Dari tiap baris pendataan dibuatkan batch beserta label QR-nya:
-     *   - Per Set     : qty N menghasilkan N batch, karena tiap set dikemas
-     *                   dan beredar sendiri-sendiri sehingga butuh QR masing-masing.
-     *   - Per Barang  : qty N menghasilkan 1 batch berisi N pcs, karena alat lepasan
-     *                   sejenis dikemas jadi satu.
+     * Dari tiap baris pendataan dibuatkan batch beserta label QR-nya: qty N pada
+     * baris manapun (Per Set maupun Per Barang) menghasilkan N batch terpisah,
+     * masing-masing dengan QR sendiri — supaya tiap unit fisik alat bisa
+     * dilacak/discan sendiri-sendiri (mis. dari 2 selang yang sama, cuma 1 yang
+     * dipakai unit, sisanya tetap tercatat belum dipakai).
      *
      * @param  array<int, array{line_type: string, instrument_set_id: ?int, item_id: ?int, quantity: int, notes: ?string}>  $lines
      */
@@ -83,8 +82,19 @@ class DeliveryOrderService
                     'recorded_at' => $now,
                 ]);
 
-                $batchCount = $type === BatchType::Set ? (int) $row['quantity'] : 1;
-                $perBatchQty = $type === BatchType::Set ? 1 : (int) $row['quantity'];
+                if ($type === BatchType::Set && ! empty($row['set_checks'])) {
+                    foreach ($row['set_checks'] as $check) {
+                        DeliveryOrderLineItemCheck::create([
+                            'delivery_order_line_id' => $line->id,
+                            'item_id' => $check['item_id'],
+                            'is_present' => (bool) ($check['is_present'] ?? true),
+                            'note' => ($check['note'] ?? '') !== '' ? $check['note'] : null,
+                        ]);
+                    }
+                }
+
+                $batchCount = (int) $row['quantity'];
+                $perBatchQty = 1;
 
                 for ($i = 0; $i < $batchCount; $i++) {
                     $batch = ItemBatch::create([
@@ -93,7 +103,7 @@ class DeliveryOrderService
                         'instrument_set_id' => $line->instrument_set_id,
                         'item_id' => $line->item_id,
                         'quantity' => $perBatchQty,
-                        'status' => ItemBatch::STATUS_RETURNED_DIRTY,
+                        'status' => ItemBatchStatus::ReturnedDirty,
                         'status_changed_at' => $now,
                         'origin_unit_id' => $order->origin_unit_id,
                         'current_delivery_order_id' => $order->id,
@@ -132,7 +142,8 @@ class DeliveryOrderService
     }
 
     /**
-     * Menyelaraskan status order dengan kondisi batch aktif di dalamnya.
+     * Menyelaraskan status order dengan kondisi batch di dalamnya.
+     * Dipanggil setiap kali ada batch yang berpindah tahap.
      */
     public function syncStatus(DeliveryOrder $order, ?User $actor = null): void
     {
@@ -140,52 +151,58 @@ class DeliveryOrderService
             return;
         }
 
-        $activeStatuses = $order->itemBatches()
-            ->whereNotIn('status', ItemBatchStatus::terminalValues())
-            ->pluck('status');
+        $batches = $order->itemBatches()->get();
 
-        if ($activeStatuses->isEmpty()) {
+        if ($batches->isEmpty()) {
             return;
         }
 
-        $allReceived = $activeStatuses->every(fn (string $s) => in_array($s, [
-            ItemBatchStatus::InUnit->value,
-            ItemBatchStatus::InUse->value,
-        ], true));
+        // Ada alat yang dinyatakan hilang/rusak (Koreksi Admin) — order TIDAK boleh
+        // terlihat "Sedang Diproses"/"Selesai" seolah semua baik-baik saja. Ini prioritas
+        // TERTINGGI: tetap ditandai walau alat lain di order yang sama sudah normal selesai,
+        // supaya staf tahu order ini masih butuh tindak lanjut.
+        $hasIssue = $batches->contains(
+            fn (ItemBatch $b) => in_array($b->status, [ItemBatchStatus::Lost, ItemBatchStatus::Retired], true)
+        );
 
-        $allReadyOrDone = $activeStatuses->every(fn (string $s) => in_array($s, [
-            ItemBatchStatus::SterileStored->value,
-            ItemBatchStatus::ReadyForPickup->value,
-            ItemBatchStatus::InUnit->value,
-            ItemBatchStatus::InUse->value,
-        ], true));
+        $allReturned = $batches->every(
+            fn (ItemBatch $b) => in_array($b->status, [
+                ItemBatchStatus::PickedUp,
+                ItemBatchStatus::InUse,
+                ItemBatchStatus::Superseded,
+                ItemBatchStatus::Lost,
+                ItemBatchStatus::Retired,
+            ], true)
+        );
 
-        $anyStarted = $activeStatuses->contains(
-            fn (string $s) => $s !== ItemBatchStatus::ReturnedDirty->value
+        // Sudah keluar dari zona kotor/bersih (tersimpan, siap diambil, atau malah
+        // sudah diambil) — dari sisi CSSD pekerjaan cuci/sterilisasinya tuntas,
+        // tinggal menunggu unit mengambil. Tanpa tingkatan ini, order akan terus
+        // berlabel "Sedang Diproses" walau CSSD sudah tidak mengerjakan apa-apa lagi.
+        $doneProcessing = $batches->every(
+            fn (ItemBatch $b) => ! in_array($b->zone(), [ZoneBucket::Dirty, ZoneBucket::Clean], true)
         );
 
         $target = match (true) {
-            $allReceived => DeliveryOrderStatus::Completed,
-            $allReadyOrDone => DeliveryOrderStatus::ReadyForDistribution,
-            $anyStarted => DeliveryOrderStatus::Processing,
-            default => null,
+            $hasIssue => DeliveryOrderStatus::HasIssue,
+            $allReturned => DeliveryOrderStatus::Completed,
+            $doneProcessing => DeliveryOrderStatus::ReadyForDistribution,
+            default => DeliveryOrderStatus::Processing,
         };
 
-        if (! $target || $order->status === $target) {
+        if ($order->status === $target) {
             return;
         }
 
         $from = $order->status;
         $order->update(['status' => $target]);
 
-        $note = match ($target) {
-            DeliveryOrderStatus::Completed => 'Seluruh alat pada order telah diterima unit.',
-            DeliveryOrderStatus::ReadyForDistribution => 'Seluruh alat selesai disterilkan dan siap didistribusikan.',
-            DeliveryOrderStatus::Processing => 'Alat mulai diproses di CSSD.',
-            default => null,
-        };
-
-        $this->recordEvent($order, $from, $target, $actor, $note);
+        $this->recordEvent($order, $from, $target, $actor, match ($target) {
+            DeliveryOrderStatus::HasIssue => 'Ada alat pada order ini yang dinyatakan hilang/rusak — perlu tindak lanjut.',
+            DeliveryOrderStatus::Completed => 'Seluruh alat sudah kembali ke unit.',
+            DeliveryOrderStatus::ReadyForDistribution => 'CSSD selesai memproses seluruh alat, siap didistribusikan.',
+            default => 'Alat mulai diproses di CSSD.',
+        });
     }
 
     private function notifyUnit(DeliveryOrder $order): void

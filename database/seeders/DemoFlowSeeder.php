@@ -57,6 +57,7 @@ class DemoFlowSeeder extends Seeder
                 'notes' => $index === 2 ? 'Mohon didahulukan, jadwal operasi sore.' : null,
             ]);
 
+            // Skenario pertama sengaja dibiarkan menunggu pendataan.
             if ($scenario['stop'] === null) {
                 continue;
             }
@@ -69,41 +70,38 @@ class DemoFlowSeeder extends Seeder
                 'notes' => null,
             ])->all());
 
-            $this->advance($order->fresh(), $scenario['stop'], $cssd, $transitions, $pickups, $nakes);
+            $this->advance($order->fresh(), $scenario['stop'], $cssd, $transitions, $orders, $pickups, $nakes);
         }
 
         $this->command?->info('Data demo alur CSSD berhasil dibuat.');
     }
 
-    /** Mendorong seluruh batch pada satu order sampai tahap yang ditentukan. */
+    /** Mendorong seluruh alat pada satu order sampai tahap yang ditentukan. */
     private function advance(
         DeliveryOrder $order,
         ScanStation|string $stop,
         User $cssd,
         ItemBatchTransitionService $transitions,
+        DeliveryOrderService $orders,
         PickupService $pickups,
         User $nakes,
     ): void {
         $sequence = [
-            ScanStation::Washing,
-            ScanStation::Drying,
-            ScanStation::CleanlinessCheck,
-            ScanStation::CleanlinessPass,
-            ScanStation::Packaging,
-            ScanStation::Sterilizing,
-            ScanStation::SterileCheck,
-            ScanStation::StoragePass,
+            ScanStation::Washing, ScanStation::Drying, ScanStation::CleanlinessCheck,
+            ScanStation::CleanlinessPass, ScanStation::Packaging, ScanStation::Sterilizing,
+            ScanStation::SterileCheck, ScanStation::StoragePass,
         ];
 
         $goesAllTheWay = $stop === 'delivered';
 
         foreach ($sequence as $station) {
             foreach ($order->itemBatches as $batch) {
-                $transitions->scan(
-                    $batch->public_code,
-                    $station,
+                $transitions->transition(
+                    $batch,
+                    $station->targetStatus(),
                     $cssd,
-                    ScanInputMethod::Scanner,
+                    ScanInputMethod::HidScanner,
+                    $station->label(),
                 );
             }
 
@@ -112,23 +110,33 @@ class DemoFlowSeeder extends Seeder
             }
         }
 
+        $orders->syncStatus($order->fresh(), $cssd);
+
         if (! $goesAllTheWay) {
             return;
         }
 
         $pickup = $pickups->dispatch(
+            staff: $cssd,
             unitId: $order->origin_unit_id,
             batchIds: $order->itemBatches->pluck('id')->all(),
             method: DeliveryMethod::DirectDelivery,
-            actor: $cssd,
+            receiverName: $nakes->name,
         );
 
-        $pickups->confirmReceipt($pickup, $nakes, $nakes->name);
+        $pickups->confirmReceipt($pickup, $nakes);
 
-        $first = $order->itemBatches()->where('status', ItemBatchStatus::InUnit->value)->first();
+        // Satu alat ditandai sedang dipakai agar zona "Di Unit" ada isinya.
+        $first = $order->itemBatches()->where('status', ItemBatchStatus::PickedUp)->first();
 
         if ($first) {
-            $pickups->markInUse($first, $nakes, 'Digunakan untuk tindakan rutin unit.');
+            $transitions->transition(
+                $first,
+                ItemBatchStatus::InUse,
+                $nakes,
+                ScanInputMethod::QrCamera,
+                'Penandaan Pemakaian Unit',
+            );
         }
     }
 }

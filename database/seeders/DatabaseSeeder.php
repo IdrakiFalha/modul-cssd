@@ -31,6 +31,7 @@ class DatabaseSeeder extends Seeder
         $items = $this->seedItems();
         $this->seedInstrumentSets($items);
         $this->seedUsers($units);
+        $this->call(PickupLocationSeeder::class);
     }
 
     /** @return array<string, Unit> */

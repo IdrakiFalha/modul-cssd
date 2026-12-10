@@ -1,64 +1,52 @@
-<div>
-    <x-page-header title="Pusat Notifikasi"
-                   subtitle="Pemberitahuan pendataan CSSD dan kesiapan distribusi alat steril">
+<div wire:poll.30s>
+    <x-page-header title="Notifikasi" :subtitle="$unreadCount . ' notifikasi belum dibaca.'">
         <x-slot:actions>
             @if ($unreadCount > 0)
-                <button type="button" wire:click="markAllAsRead" class="btn-secondary"
-                        wire:loading.attr="disabled" wire:target="markAllAsRead">
-                    <span wire:loading.remove wire:target="markAllAsRead">Tandai Semua Dibaca ({{ $unreadCount }})</span>
-                    <span wire:loading wire:target="markAllAsRead">Memproses...</span>
-                </button>
+                <button wire:click="markAllAsRead" class="btn-secondary">Tandai semua dibaca</button>
             @endif
         </x-slot:actions>
     </x-page-header>
 
-    <div class="card divide-y divide-border-hairline overflow-hidden">
-        @forelse ($notifications as $notification)
-            @php($data = $notification->data)
-            <div wire:key="notif-{{ $notification->id }}"
-                 @class([
-                     'flex flex-wrap items-start justify-between gap-4 p-5',
-                     'bg-brand-tint/50' => $notification->unread(),
-                 ])>
-                <div class="min-w-0 flex-1 space-y-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                        @if ($notification->unread())
-                            <span class="inline-flex items-center gap-1.5 rounded-md bg-brand-tint px-2 py-0.5 text-xs font-medium text-brand-ink ring-1 ring-inset ring-teal-300">
-                                <span class="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true"></span>
-                                Baru
-                            </span>
-                        @endif
-                        <span class="text-sm font-semibold text-ink-primary">{{ $data['title'] ?? 'Notifikasi' }}</span>
-                        <span class="text-xs text-ink-muted">{{ $notification->created_at->diffForHumans() }}</span>
+    <div class="card">
+        <ul class="divide-y divide-slate-100">
+            @forelse ($notifications as $notification)
+                @php $data = $notification->data; @endphp
+                <li wire:key="n-{{ $notification->id }}"
+                    @class(['flex items-start gap-4 px-5 py-4', 'bg-sky-50/50' => ! $notification->read_at])>
+                    <span @class([
+                        'mt-1.5 h-2 w-2 shrink-0 rounded-full',
+                        'bg-sky-500' => ! $notification->read_at,
+                        'bg-slate-200' => $notification->read_at,
+                    ])></span>
+
+                    <div class="min-w-0 flex-1">
+                        <div class="text-sm font-medium text-slate-900">{{ $data['title'] ?? 'Notifikasi' }}</div>
+                        <div class="mt-0.5 text-sm text-slate-600">{{ $data['message'] ?? '' }}</div>
+                        <div class="mt-1 text-xs text-slate-400">{{ $notification->created_at->diffForHumans() }}</div>
                     </div>
-                    <p class="text-sm text-ink-secondary">{{ $data['message'] ?? '' }}</p>
-                </div>
 
-                <div class="flex flex-wrap items-center gap-2">
-                    @if (! empty($data['url']))
-                        <a href="{{ $data['url'] }}" wire:navigate class="btn-secondary">Buka Halaman</a>
-                    @endif
-                    @if ($notification->unread())
-                        <button type="button" wire:click="markAsRead('{{ $notification->id }}')"
-                                wire:loading.attr="disabled"
-                                wire:target="markAsRead('{{ $notification->id }}')"
-                                class="btn-secondary">
-                            Tandai Dibaca
-                        </button>
-                    @endif
-                </div>
-            </div>
-        @empty
-            <div class="p-6">
-                <x-empty-state title="Belum ada notifikasi"
-                               description="Notifikasi terkait pendataan order dan distribusi alat akan muncul di sini." />
-            </div>
-        @endforelse
+                    <div class="flex shrink-0 items-center gap-2">
+                        @if (! empty($data['url']))
+                            <a href="{{ $data['url'] }}" wire:navigate class="btn-secondary !px-3 !py-1.5">Buka</a>
+                        @endif
+                        @unless ($notification->read_at)
+                            <button wire:click="markAsRead('{{ $notification->id }}')"
+                                    class="text-xs text-slate-500 hover:text-slate-700">Tandai dibaca</button>
+                        @endunless
+                    </div>
+                </li>
+            @empty
+                <li class="px-5 py-12 text-center">
+                    <div class="text-sm font-medium text-slate-600">Belum ada notifikasi</div>
+                    <div class="mt-1 text-sm text-slate-400">
+                        Notifikasi muncul saat CSSD selesai mendata kiriman atau alat steril siap diterima.
+                    </div>
+                </li>
+            @endforelse
+        </ul>
+
+        @if ($notifications->hasPages())
+            <div class="border-t border-slate-200 p-4">{{ $notifications->links() }}</div>
+        @endif
     </div>
-
-    @if ($notifications->hasPages())
-        <div class="mt-4">
-            {{ $notifications->links() }}
-        </div>
-    @endif
 </div>

@@ -6,11 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/**
- * Penggantian barcode: banyak barcode lama boleh mengarah ke satu barcode baru
- * (mis. beberapa alat lepasan dirakit jadi satu set). Satu barcode lama hanya
- * boleh diganti sekali (unique di old_item_batch_id).
- */
+/** Mencatat penggantian barcode lama menjadi barcode baru. */
 #[Fillable(['old_item_batch_id', 'new_item_batch_id', 'created_by_user_id', 'reason'])]
 class ItemBatchSupersession extends Model
 {

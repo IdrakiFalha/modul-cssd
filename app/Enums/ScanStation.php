@@ -3,10 +3,12 @@
 namespace App\Enums;
 
 /**
- * Stasiun kerja fisik tempat petugas memindai label QR.
+ * Stasiun scan fisik di CSSD. Satu scan = satu perpindahan tahap.
  *
- * Satu stasiun = satu status tujuan. Petugas memilih stasiun tempat ia
- * bekerja lalu memindai, sehingga salah-klik status dapat dicegah.
+ * Jalur kegagalan yang butuh penilaian petugas (mis. gagal cek label steril:
+ * kemas ulang atau cuci ulang?) tidak dijadikan stasiun cepat, melainkan
+ * tombol di halaman detail alat — kecuali "Cuci Ulang" yang memang sering
+ * dipakai massal saat satu tray dinyatakan tidak bersih.
  */
 enum ScanStation: string
 {
@@ -29,88 +31,44 @@ enum ScanStation: string
             self::CleanlinessPass => 'Lolos Cek Kebersihan',
             self::Rewash => 'Cuci Ulang (Tidak Bersih)',
             self::Packaging => 'Pengemasan & Pelabelan',
-            self::Sterilizing => 'Proses Sterilisasi',
+            self::Sterilizing => 'Sterilisasi',
             self::SterileCheck => 'Cek Label Steril',
-            self::StoragePass => 'Lolos Cek Steril (Gudang)',
+            self::StoragePass => 'Lolos Cek Steril → Gudang',
         };
     }
 
     public function description(): string
     {
         return match ($this) {
-            self::Washing => 'Alat kotor mulai dicuci dan didekontaminasi.',
-            self::Drying => 'Alat selesai dicuci dan masuk pengeringan.',
-            self::CleanlinessCheck => 'Alat kering masuk pemeriksaan kebersihan visual.',
-            self::CleanlinessPass => 'Alat bersih, pindah ke zona bersih untuk dikemas.',
-            self::Rewash => 'Masih bernoda atau indikator gagal, kembalikan ke pencucian.',
-            self::Packaging => 'Alat bersih dirakit, dikemas, dan diberi indikator.',
-            self::Sterilizing => 'Kemasan masuk autoclave atau mesin sterilisasi gas.',
-            self::SterileCheck => 'Siklus selesai, periksa perubahan warna indikator steril.',
-            self::StoragePass => 'Indikator steril lolos, kemasan masuk rak penyimpanan steril.',
+            self::Washing => 'Alat masuk perendaman / washer-disinfector',
+            self::Drying => 'Alat masuk drying cabinet atau dilap manual',
+            self::CleanlinessCheck => 'Alat menunggu pemeriksaan kebersihan',
+            self::CleanlinessPass => 'Alat dinyatakan bersih, lanjut ke Zona Bersih',
+            self::Rewash => 'Alat dikembalikan untuk dicuci ulang',
+            self::Packaging => 'Alat dikemas pouch / Tyvek dan diberi label',
+            self::Sterilizing => 'Alat masuk autoclave atau mesin gas',
+            self::SterileCheck => 'Alat menunggu pemeriksaan perubahan label indikator',
+            self::StoragePass => 'Indikator berubah benar, alat masuk gudang steril',
         };
     }
 
     public function targetStatus(): ItemBatchStatus
     {
         return match ($this) {
-            self::Washing, self::Rewash => ItemBatchStatus::Washing,
-            self::Drying => ItemBatchStatus::Drying,
+            self::Washing, self::Rewash => ItemBatchStatus::DirtyZoneWashing,
+            self::Drying => ItemBatchStatus::DirtyZoneDrying,
             self::CleanlinessCheck => ItemBatchStatus::CleanlinessCheckPending,
             self::CleanlinessPass => ItemBatchStatus::CleanPendingPack,
-            self::Packaging => ItemBatchStatus::Packing,
+            self::Packaging => ItemBatchStatus::Packaging,
             self::Sterilizing => ItemBatchStatus::Sterilizing,
             self::SterileCheck => ItemBatchStatus::SterileCheckPending,
-            self::StoragePass => ItemBatchStatus::SterileStored,
-        };
-    }
-
-    /**
-     * Status asal yang sah untuk masuk ke stasiun ini.
-     * Dipakai untuk menghitung antrean "Menunggu masuk tahap ini".
-     *
-     * @return array<int, ItemBatchStatus>
-     */
-    public function expectedFromStatuses(): array
-    {
-        return match ($this) {
-            self::Washing => [ItemBatchStatus::ReturnedDirty],
-            self::Drying => [ItemBatchStatus::Washing],
-            self::CleanlinessCheck => [ItemBatchStatus::Drying],
-            self::CleanlinessPass => [ItemBatchStatus::CleanlinessCheckPending],
-            self::Rewash => [ItemBatchStatus::CleanlinessCheckPending, ItemBatchStatus::SterileCheckPending],
-            self::Packaging => [ItemBatchStatus::CleanPendingPack, ItemBatchStatus::SterileCheckPending],
-            self::Sterilizing => [ItemBatchStatus::Packing],
-            self::SterileCheck => [ItemBatchStatus::Sterilizing],
-            self::StoragePass => [ItemBatchStatus::SterileCheckPending],
+            self::StoragePass => ItemBatchStatus::InStorage,
         };
     }
 
     public function zone(): ZoneBucket
     {
         return $this->targetStatus()->zone();
-    }
-
-    /** @return array<int, self> */
-    public static function dirtyZoneStations(): array
-    {
-        return [
-            self::Washing,
-            self::Drying,
-            self::CleanlinessCheck,
-            self::Rewash,
-        ];
-    }
-
-    /** @return array<int, self> */
-    public static function cleanAndSterileStations(): array
-    {
-        return [
-            self::CleanlinessPass,
-            self::Packaging,
-            self::Sterilizing,
-            self::SterileCheck,
-            self::StoragePass,
-        ];
     }
 
     /** @return array<string, string> */

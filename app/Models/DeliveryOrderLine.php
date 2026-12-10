@@ -47,6 +47,12 @@ class DeliveryOrderLine extends Model
         return $this->hasMany(ItemBatch::class);
     }
 
+    /** Checklist kelengkapan isi set — hanya relevan untuk baris "Per Set". */
+    public function itemChecks(): HasMany
+    {
+        return $this->hasMany(DeliveryOrderLineItemCheck::class);
+    }
+
     /** Nama alat/set yang didata pada baris ini. */
     public function subjectName(): string
     {

@@ -7,14 +7,14 @@ enum DeliveryMethod: string
     /** Unit datang mengambil sendiri ke CSSD. */
     case UnitPickup = 'unit_pickup';
 
-    /** CSSD mengantar langsung ke unit. */
+    /** CSSD mengantar langsung ke unit ("Dikirim Langsung" pada alur). */
     case DirectDelivery = 'direct_delivery';
 
     public function label(): string
     {
         return match ($this) {
             self::UnitPickup => 'Diambil Unit',
-            self::DirectDelivery => 'Diantar CSSD',
+            self::DirectDelivery => 'Dikirim Langsung oleh CSSD',
         };
     }
 

@@ -3,32 +3,40 @@
 namespace App\Enums;
 
 /**
- * State machine siklus sterilisasi satu batch (satu barcode/QR).
- * Status akhir (superseded/lost/retired) hanya bisa dikoreksi lewat override Admin.
+ * Siklus hidup satu batch alat (satu barcode/QR).
+ *
+ * Alur normal:
+ *   returned_dirty -> dirty_zone_washing -> dirty_zone_drying -> cleanliness_check_pending
+ *   -> clean_pending_pack -> packaging -> sterilizing -> sterile_check_pending
+ *   -> in_storage -> ready_for_pickup -> picked_up -> in_use -> (kembali ke returned_dirty)
+ *
+ * Ada dua titik loop-back sesuai alur CSSD di lapangan:
+ *   - cek kebersihan gagal  -> cuci ulang
+ *   - cek label steril gagal -> kemas ulang atau cuci ulang (dipilih petugas)
  */
 enum ItemBatchStatus: string
 {
-    // Zona kotor
+    // --- Zona Kotor ---
     case ReturnedDirty = 'returned_dirty';
-    case Washing = 'washing';
-    case Drying = 'drying';
+    case DirtyZoneWashing = 'dirty_zone_washing';
+    case DirtyZoneDrying = 'dirty_zone_drying';
     case CleanlinessCheckPending = 'cleanliness_check_pending';
 
-    // Zona bersih
+    // --- Zona Bersih ---
     case CleanPendingPack = 'clean_pending_pack';
-    case Packing = 'packing';
+    case Packaging = 'packaging';
     case Sterilizing = 'sterilizing';
     case SterileCheckPending = 'sterile_check_pending';
 
-    // Zona steril & distribusi
-    case SterileStored = 'sterile_stored';
+    // --- Siap Distribusi ---
+    case InStorage = 'in_storage';
     case ReadyForPickup = 'ready_for_pickup';
 
-    // Unit layanan
-    case InUnit = 'in_unit';
+    // --- Di tangan unit ---
+    case PickedUp = 'picked_up';
     case InUse = 'in_use';
 
-    // Status akhir (tidak lagi beredar)
+    // --- Akhir hidup satu generasi barcode ---
     case Superseded = 'superseded';
     case Lost = 'lost';
     case Retired = 'retired';
@@ -36,159 +44,100 @@ enum ItemBatchStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::ReturnedDirty => 'Kotor (Masuk CSSD)',
-            self::Washing => 'Sedang Dicuci',
-            self::Drying => 'Sedang Dikeringkan',
-            self::CleanlinessCheckPending => 'Cek Kebersihan',
-            self::CleanPendingPack => 'Siap Kemas',
-            self::Packing => 'Pengemasan & Pelabelan',
+            self::ReturnedDirty => 'Diterima CSSD (Kotor)',
+            self::DirtyZoneWashing => 'Proses Pencucian',
+            self::DirtyZoneDrying => 'Proses Pengeringan',
+            self::CleanlinessCheckPending => 'Menunggu Cek Kebersihan',
+            self::CleanPendingPack => 'Bersih, Menunggu Pengemasan',
+            self::Packaging => 'Pengemasan & Pelabelan',
             self::Sterilizing => 'Proses Sterilisasi',
-            self::SterileCheckPending => 'Cek Label Steril',
-            self::SterileStored => 'Tersimpan Steril',
-            self::ReadyForPickup => 'Siap Diambil / Diantar',
-            self::InUnit => 'Diterima Unit',
+            self::SterileCheckPending => 'Menunggu Cek Label Steril',
+            self::InStorage => 'Tersimpan di Gudang Steril',
+            self::ReadyForPickup => 'Siap Diambil',
+            self::PickedUp => 'Sudah Diambil Unit',
             self::InUse => 'Sedang Dipakai',
             self::Superseded => 'Barcode Diganti',
             self::Lost => 'Hilang',
-            self::Retired => 'Dipensiunkan',
+            self::Retired => 'Tidak Dipakai Lagi',
+        };
+    }
+
+    /** Zona yang ditampilkan ke unit — unit cukup tahu 3 kelompok besar, bukan 15 status. */
+    public function zone(): ZoneBucket
+    {
+        return match ($this) {
+            self::ReturnedDirty, self::DirtyZoneWashing,
+            self::DirtyZoneDrying, self::CleanlinessCheckPending => ZoneBucket::Dirty,
+
+            self::CleanPendingPack, self::Packaging,
+            self::Sterilizing, self::SterileCheckPending => ZoneBucket::Clean,
+
+            self::InStorage, self::ReadyForPickup => ZoneBucket::ReadyForDistribution,
+
+            self::PickedUp, self::InUse => ZoneBucket::AtUnit,
+
+            self::Superseded, self::Lost, self::Retired => ZoneBucket::Closed,
         };
     }
 
     public function colorClasses(): string
     {
         return match ($this) {
-            self::ReturnedDirty,
-            self::Washing,
-            self::Drying,
-            self::CleanlinessCheckPending => 'bg-amber-50 text-amber-900 ring-amber-300',
-
-            self::CleanPendingPack,
-            self::Packing,
-            self::Sterilizing,
-            self::SterileCheckPending => 'bg-sky-50 text-sky-900 ring-sky-300',
-
-            self::SterileStored,
-            self::ReadyForPickup => 'bg-teal-50 text-teal-900 ring-teal-300',
-
-            self::InUnit,
-            self::InUse => 'bg-emerald-50 text-emerald-900 ring-emerald-300',
-
-            self::Lost => 'bg-red-50 text-red-800 ring-red-300',
-
-            self::Superseded,
-            self::Retired => 'bg-slate-100 text-slate-700 ring-slate-300',
+            self::Lost => 'bg-red-50 text-red-700 ring-red-200',
+            self::Superseded, self::Retired => 'bg-slate-100 text-slate-500 ring-slate-200',
+            default => $this->zone()->colorClasses(),
         };
     }
 
-    public function flowStage(): string
+    /** Batch masih hidup di alur (bukan status penutup). */
+    public function isActive(): bool
     {
-        return match ($this) {
-            self::ReturnedDirty,
-            self::Washing,
-            self::Drying,
-            self::CleanlinessCheckPending => 'dirty',
-
-            self::CleanPendingPack,
-            self::Packing,
-            self::Sterilizing,
-            self::SterileCheckPending => 'clean',
-
-            self::SterileStored,
-            self::ReadyForPickup => 'sterile',
-
-            self::InUnit,
-            self::InUse => 'unit',
-
-            self::Superseded,
-            self::Lost,
-            self::Retired => 'inactive',
-        };
-    }
-
-    public function zone(): ZoneBucket
-    {
-        return match ($this) {
-            self::ReturnedDirty,
-            self::Washing,
-            self::Drying,
-            self::CleanlinessCheckPending => ZoneBucket::Dirty,
-
-            self::CleanPendingPack,
-            self::Packing,
-            self::Sterilizing,
-            self::SterileCheckPending => ZoneBucket::Clean,
-
-            self::SterileStored,
-            self::ReadyForPickup,
-            self::InUnit,
-            self::InUse => ZoneBucket::Sterile,
-
-            self::Superseded,
-            self::Lost,
-            self::Retired => ZoneBucket::Inactive,
-        };
+        return ! in_array($this, [self::Superseded, self::Lost, self::Retired], true);
     }
 
     /**
-     * Status tujuan yang sah dari status ini lewat jalur operasional biasa.
+     * Peta transisi yang diizinkan. Sengaja eksplisit supaya scan di stasiun
+     * yang salah (mis. alat kotor discan di stasiun cek steril) ditolak tegas —
+     * ini konteks keselamatan pasien, tidak boleh gagal diam-diam.
      *
      * @return array<int, self>
      */
-    public function allowedTransitions(): array
+    public function allowedNext(): array
     {
         return match ($this) {
-            self::ReturnedDirty => [self::Washing],
-            self::Washing => [self::Drying],
-            self::Drying => [self::CleanlinessCheckPending],
-            // Lolos cek kebersihan -> Siap Kemas; gagal/masih bernoda -> cuci ulang.
-            self::CleanlinessCheckPending => [self::CleanPendingPack, self::Washing],
-            self::CleanPendingPack => [self::Packing],
-            self::Packing => [self::Sterilizing],
+            self::ReturnedDirty => [self::DirtyZoneWashing],
+            self::DirtyZoneWashing => [self::DirtyZoneDrying],
+            self::DirtyZoneDrying => [self::CleanlinessCheckPending],
+            // Lolos -> lanjut zona bersih. Gagal -> cuci ulang.
+            self::CleanlinessCheckPending => [self::CleanPendingPack, self::DirtyZoneWashing],
+            self::CleanPendingPack => [self::Packaging],
+            self::Packaging => [self::Sterilizing],
             self::Sterilizing => [self::SterileCheckPending],
-            // Lolos indikator steril -> Gudang; gagal -> kemas ulang atau cuci ulang.
-            self::SterileCheckPending => [self::SterileStored, self::Packing, self::Washing],
-            self::SterileStored => [self::ReadyForPickup],
-            self::ReadyForPickup => [self::InUnit],
-            self::InUnit => [self::InUse, self::ReturnedDirty],
-            self::InUse => [self::ReturnedDirty],
+            // Lolos -> simpan. Gagal -> kemas ulang atau cuci ulang (petugas yang menilai).
+            self::SterileCheckPending => [self::InStorage, self::Packaging, self::DirtyZoneWashing],
+            self::InStorage => [self::ReadyForPickup],
+            self::ReadyForPickup => [self::PickedUp],
+            self::PickedUp => [self::InUse],
+            // InUse -> PickedUp: unit boleh membatalkan tanda "dipakai" (mis. salah tandai/scan).
+            // Barcode yang sama TIDAK pernah kembali jadi "returned_dirty" — begitu unit
+            // mengirim baliknya, CSSD mendata ulang lewat pendataan biasa dan barcode ini
+            // otomatis dapat QR baru (lihat DeliveryOrderService::recordIntake). Riwayat
+            // lengkap barcode lama tetap tersimpan permanen di jejak audit (ItemBatchEvent),
+            // bisa dilihat lewat Telusur Alat kapan pun.
+            self::InUse => [self::PickedUp],
             self::Superseded, self::Lost, self::Retired => [],
         };
     }
 
     public function canTransitionTo(self $target): bool
     {
-        return in_array($target, $this->allowedTransitions(), true);
+        return in_array($target, $this->allowedNext(), true);
     }
 
-    public function isActive(): bool
+    /** Status yang boleh dipakai Admin sebagai koreksi/penutupan manual. */
+    public static function adminOverrideTargets(): array
     {
-        return ! $this->isTerminal();
-    }
-
-    /** Status akhir: batch tidak lagi beredar. */
-    public function isTerminal(): bool
-    {
-        return $this->zone() === ZoneBucket::Inactive;
-    }
-
-    /** @return array<int, string> nilai status yang masih beredar, untuk query. */
-    public static function activeValues(): array
-    {
-        return collect(self::cases())
-            ->reject(fn (self $s) => $s->isTerminal())
-            ->map(fn (self $s) => $s->value)
-            ->values()
-            ->all();
-    }
-
-    /** @return array<int, string> */
-    public static function terminalValues(): array
-    {
-        return collect(self::cases())
-            ->filter(fn (self $s) => $s->isTerminal())
-            ->map(fn (self $s) => $s->value)
-            ->values()
-            ->all();
+        return [self::Lost, self::Retired];
     }
 
     /** @return array<string, string> */

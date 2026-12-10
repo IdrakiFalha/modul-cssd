@@ -2,7 +2,6 @@
 
 namespace App\Policies;
 
-use App\Enums\ItemBatchStatus;
 use App\Models\ItemBatch;
 use App\Models\User;
 
@@ -17,25 +16,14 @@ class ItemBatchPolicy
         return $user->unit_id !== null && $user->unit_id === $batch->origin_unit_id;
     }
 
-    public function markInUse(User $user, ItemBatch $batch): bool
+    /** Perpindahan tahap di CSSD hanya boleh dieksekusi petugas CSSD/Admin. */
+    public function advanceStage(User $user): bool
     {
-        if ($batch->status !== ItemBatchStatus::InUnit->value) {
-            return false;
-        }
-
-        if ($user->isAdmin()) {
-            return true;
-        }
-
-        return $user->isNakes() && $user->unit_id !== null && $user->unit_id === $batch->origin_unit_id;
+        return $user->isCssdStaff() || $user->isAdmin();
     }
 
-    public function transition(User $user, ItemBatch $batch): bool
-    {
-        return $user->isAdmin() || $user->isCssdStaff();
-    }
-
-    public function override(User $user, ItemBatch $batch): bool
+    /** Koreksi lintas alur (mis. menandai hilang) khusus Admin. */
+    public function override(User $user): bool
     {
         return $user->isAdmin();
     }

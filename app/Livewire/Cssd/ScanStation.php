@@ -7,128 +7,126 @@ use App\Enums\ScanInputMethod;
 use App\Enums\ScanStation as Station;
 use App\Exceptions\InvalidTransitionException;
 use App\Models\ItemBatch;
+use App\Services\DeliveryOrderService;
 use App\Services\ItemBatchTransitionService;
+use App\Services\PublicCodeGenerator;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
- * Stasiun scan: semua input (kamera, scanner fisik HID, atau ketik manual)
- * bermuara ke submitCode() sesuai stasiun kerja yang sedang dipilih petugas.
+ * Stasiun scan di tiap tahap proses CSSD.
+ *
+ * Kamera HP dan scanner barcode fisik memanggil method handleScan() yang sama
+ * persis — tidak ada percabangan logika bisnis berdasarkan metode input.
+ * Metode input hanya dicatat di jejak audit untuk keperluan penelusuran.
  */
 class ScanStation extends Component
 {
-    private const RECENT_LIMIT = 15;
+    #[Url(as: 'stasiun', keep: true)]
+    public Station $station = Station::Washing;
 
-    #[Url(as: 'stasiun', keep: false)]
-    public string $station = '';
+    public string $code = '';
 
-    /** @var array{type: string, title: string, message: string, code: string, name: string}|null */
-    public ?array $feedback = null;
+    /** @var array<int, array{status: string, code: string, message: string, at: string}> */
+    public array $log = [];
 
-    /** @var array<int, array{time: string, type: string, code: string, name: string, text: string}> */
-    public array $recent = [];
-
-    public function mount(): void
+    public function updatedStation(): void
     {
-        if (Station::tryFrom($this->station) === null) {
-            $this->station = '';
+        $this->log = [];
+    }
+
+    /**
+     * Satu-satunya titik masuk scan — dipanggil dari input scanner fisik (Enter)
+     * maupun dari callback kamera lewat Alpine.
+     */
+    public function handleScan(?string $raw = null, string $method = 'hid_scanner'): void
+    {
+        $this->authorize('advanceStage', ItemBatch::class);
+
+        $code = PublicCodeGenerator::normalize($raw ?? $this->code);
+        $this->code = '';
+
+        if ($code === '') {
+            return;
         }
-    }
 
-    public function selectStation(string $value): void
-    {
-        $this->station = Station::tryFrom($value)?->value ?? '';
-        $this->feedback = null;
-    }
+        $station = $this->station;
+        $inputMethod = ScanInputMethod::tryFrom($method) ?? ScanInputMethod::Manual;
 
-    public function clearRecent(): void
-    {
-        $this->recent = [];
-        $this->feedback = null;
-    }
+        $batch = ItemBatch::where('public_code', $code)->first();
 
-    public function submitCode(string $code, string $method, ItemBatchTransitionService $transitions): void
-    {
-        $station = Station::tryFrom($this->station);
+        if (! $batch) {
+            $this->pushLog('error', $code, 'Kode tidak dikenal. Pastikan label discan dengan benar.');
 
-        if ($station === null) {
-            $this->report('error', 'Pilih stasiun dulu', 'Pilih stasiun kerja sebelum memindai label.', $code);
+            return;
+        }
+
+        if (! $batch->status->isActive()) {
+            $this->pushLog('error', $code, "Alat ini berstatus \"{$batch->status->label()}\" dan tidak lagi diproses.");
 
             return;
         }
 
         try {
-            $event = $transitions->scan(
-                $code,
-                $station,
+            $changed = app(ItemBatchTransitionService::class)->transition(
+                $batch,
+                $station->targetStatus(),
                 auth()->user(),
-                ScanInputMethod::tryFrom($method) ?? ScanInputMethod::Manual,
+                $inputMethod,
+                $station->label(),
             );
         } catch (InvalidTransitionException $e) {
-            $this->report('error', 'Ditolak', $e->getMessage(), $code);
+            // Ditolak tegas, bukan didiamkan — salah tahap di CSSD berisiko ke pasien.
+            $this->pushLog('error', $code, $e->getMessage());
 
             return;
         }
 
-        $batch = $event->itemBatch()->with(['instrumentSet', 'item', 'originUnit'])->first();
-        $name = $batch->displayName().' · '.$batch->displayQuantity().' · '.$batch->originUnit->code;
-
-        // Scan ganda: event yang kembali adalah event lama, tidak ada yang ditulis.
-        if (! $event->wasRecentlyCreated) {
-            $when = $event->occurred_at?->diffForHumans() ?? 'sebelumnya';
-            $who = $event->actor ? $event->actorName() : 'petugas lain';
-
-            $this->report('duplicate', 'Sudah tercatat', "Sudah dipindai di stasiun ini {$when} oleh {$who}. Tidak ada perubahan.", $batch->public_code, $name);
+        if (! $changed) {
+            $this->pushLog('info', $code, "Sudah berstatus \"{$station->targetStatus()->label()}\" — scan diabaikan.");
 
             return;
         }
 
-        $this->report('success', 'Berhasil', "{$event->from_status->label()} → {$event->to_status->label()}", $batch->public_code, $name);
+        if ($batch->currentDeliveryOrder) {
+            app(DeliveryOrderService::class)->syncStatus($batch->currentDeliveryOrder, auth()->user());
+        }
+
+        $this->pushLog('success', $code, "{$batch->displayName()} → {$station->targetStatus()->label()}");
     }
 
-    private function report(string $type, string $title, string $message, string $code, string $name = ''): void
+    private function pushLog(string $status, string $code, string $message): void
     {
-        $code = strtoupper(trim($code));
-
-        $this->feedback = compact('type', 'title', 'message', 'code', 'name');
-
-        array_unshift($this->recent, [
-            'time' => now()->format('H:i:s'),
-            'type' => $type,
+        array_unshift($this->log, [
+            'status' => $status,
             'code' => $code,
-            'name' => $name,
-            'text' => $type === 'error' ? $message : $title,
+            'message' => $message,
+            'at' => now()->format('H:i:s'),
         ]);
-        $this->recent = array_slice($this->recent, 0, self::RECENT_LIMIT);
 
-        // Didengar Alpine: bunyi bip, getar, dan fokus ulang ke kolom input.
-        $this->dispatch('scan-feedback', type: $type);
+        $this->log = array_slice($this->log, 0, 15);
+
+        // Riwayat scan di halaman tetap ada seperti biasa — pop-up ini tambahan
+        // supaya hasil scan kelihatan tanpa perlu scroll, terutama di HP.
+        $this->dispatch('toast', type: $status, message: $message);
     }
 
     public function render()
     {
-        $current = Station::tryFrom($this->station);
+        $station = $this->station;
 
-        $waitingCount = 0;
-        $atStationCount = 0;
-
-        if ($current) {
-            $expectedValues = array_map(
-                fn (ItemBatchStatus $s) => $s->value,
-                $current->expectedFromStatuses(),
-            );
-
-            $waitingCount = ItemBatch::query()->whereIn('status', $expectedValues)->count();
-            $atStationCount = ItemBatch::query()->where('status', $current->targetStatus()->value)->count();
-        }
+        // Alat yang saat ini berada tepat sebelum tahap stasiun ini — jadi panduan
+        // petugas tentang apa yang seharusnya ada di meja mereka.
+        $waitingStatuses = collect(ItemBatchStatus::cases())
+            ->filter(fn (ItemBatchStatus $s) => $s->canTransitionTo($station->targetStatus()))
+            ->map(fn (ItemBatchStatus $s) => $s->value)
+            ->all();
 
         return view('livewire.cssd.scan-station', [
-            'stations' => Station::cases(),
-            'dirtyStations' => Station::dirtyZoneStations(),
-            'cleanStations' => Station::cleanAndSterileStations(),
-            'current' => $current,
-            'waitingCount' => $waitingCount,
-            'atStationCount' => $atStationCount,
+            'stationEnum' => $station,
+            'stationOptions' => Station::cases(),
+            'waitingCount' => ItemBatch::whereIn('status', $waitingStatuses)->count(),
+            'atStationCount' => ItemBatch::where('status', $station->targetStatus())->count(),
         ]);
     }
 }

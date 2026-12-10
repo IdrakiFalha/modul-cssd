@@ -1,6 +1,6 @@
-// Mendaftarkan komponen Alpine untuk halaman Stasiun Scan (x-data="scanStation").
-import scanStation from './scan-station';
+import QrScanner from 'qr-scanner';
 
-document.addEventListener('alpine:init', () => {
-    window.Alpine.data('scanStation', scanStation);
-});
+// Dipakai oleh komponen Alpine "scanStation" di halaman stasiun scan.
+// Diekspos lewat window karena skrip komponen Livewire (@script) berjalan
+// di luar bundel modul Vite sehingga tidak bisa meng-import langsung.
+window.QrScanner = QrScanner;

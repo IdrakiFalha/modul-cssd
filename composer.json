@@ -78,7 +78,6 @@
         "optimize-autoloader": true,
         "preferred-install": "dist",
         "sort-packages": true,
-        "cafile": "C:/laragon/etc/ssl/cacert.pem",
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true

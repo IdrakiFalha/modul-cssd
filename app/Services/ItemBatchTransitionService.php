@@ -2,297 +2,202 @@
 
 namespace App\Services;
 
-use App\Enums\DeliveryOrderStatus;
 use App\Enums\ItemBatchStatus;
 use App\Enums\ScanInputMethod;
-use App\Enums\ScanStation;
 use App\Exceptions\InvalidTransitionException;
-use App\Models\DeliveryOrder;
-use App\Models\DeliveryOrderEvent;
 use App\Models\ItemBatch;
 use App\Models\ItemBatchEvent;
-use App\Models\ItemBatchSupersession;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 
 /**
- * Satu-satunya pintu untuk mengubah status batch lewat scan, aksi tahap CSSD,
- * atau koreksi manual Admin.
+ * Satu-satunya pintu untuk mengubah status batch alat.
  *
- * Jaminan:
- *  - Atomik: update status + tulis event + sinkron status order dalam satu DB::transaction().
- *  - Aman bersamaan: baris batch dikunci (lockForUpdate) sebelum status dibaca.
- *  - Idempotent: scan ganda di stasiun yang sama tidak membuat event ganda.
+ * Tiga jaminan yang diberikan kelas ini:
+ *  1. Setiap perubahan status SELALU meninggalkan jejak audit (pelaku + waktu + metode input).
+ *  2. Transisi yang tidak sah ditolak tegas — bukan didiamkan.
+ *  3. Dua petugas yang men-scan alat yang sama bersamaan tidak bisa saling menimpa,
+ *     karena baris dikunci (lockForUpdate) di dalam satu transaksi.
  */
 class ItemBatchTransitionService
 {
     /**
-     * Memproses satu scan label di sebuah stasiun.
+     * Memindahkan batch ke tahap berikutnya.
      *
-     * Mengembalikan event perpindahan. Bila scan ini ganda (batch sudah berada di status
-     * tujuan stasiun), yang dikembalikan adalah event asli dan $event->wasRecentlyCreated
-     * bernilai false (tidak ada baris baru yang ditulis).
+     * Bersifat idempotent: scan ganda ke status yang sama (mis. scanner HID
+     * terpicu dua kali) diabaikan tanpa error dan tanpa jejak ganda.
      *
-     * @throws InvalidTransitionException bila kode tak dikenal atau perpindahan melanggar alur
-     */
-    public function scan(string $rawCode, ScanStation $station, User $actor, ScanInputMethod $method): ItemBatchEvent
-    {
-        $code = PublicCodeGenerator::normalize($rawCode);
-
-        if ($code === '') {
-            throw InvalidTransitionException::codeNotFound($rawCode);
-        }
-
-        return DB::transaction(function () use ($code, $station, $actor, $method) {
-            $batch = ItemBatch::query()->where('public_code', $code)->lockForUpdate()->first();
-
-            if (! $batch) {
-                throw InvalidTransitionException::codeNotFound($code);
-            }
-
-            $from = ItemBatchStatus::from($batch->status);
-            $target = $station->targetStatus();
-
-            // Scan ganda: sudah di tujuan -> kembalikan jejak aslinya, jangan tulis apa pun.
-            if ($from === $target) {
-                return ItemBatchEvent::query()
-                    ->where('item_batch_id', $batch->id)
-                    ->where('to_status', $target->value)
-                    ->orderByDesc('occurred_at')
-                    ->orderByDesc('id')
-                    ->first()
-                    ?? new ItemBatchEvent([
-                        'item_batch_id' => $batch->id,
-                        'to_status' => $target,
-                        'occurred_at' => $batch->status_changed_at,
-                    ]);
-            }
-
-            if ($from->isTerminal()) {
-                $replacement = $from === ItemBatchStatus::Superseded
-                    ? ItemBatchSupersession::with('newBatch')->where('old_item_batch_id', $batch->id)->first()?->newBatch?->public_code
-                    : null;
-
-                throw InvalidTransitionException::inactive($from, $replacement);
-            }
-
-            if (! $from->canTransitionTo($target)) {
-                throw InvalidTransitionException::wrongStation($station, $from);
-            }
-
-            $batch->update(['status' => $target->value, 'status_changed_at' => now()]);
-
-            $event = $this->writeEvent($batch, $from, $target, $actor, [
-                'input_method' => $method,
-                'station_context' => $station->value,
-            ]);
-
-            $this->syncOrderStatus($batch, $actor);
-
-            return $event;
-        });
-    }
-
-    /**
-     * Memindahkan status batch secara sah dari halaman detail batch (mis. hasil
-     * cek kualitas: Kemas Ulang atau Cuci Ulang).
+     * @return bool true bila status benar-benar berubah, false bila scan berulang.
      *
      * @throws InvalidTransitionException
      */
     public function transition(
         ItemBatch $batch,
         ItemBatchStatus $target,
-        User $actor,
-        ScanInputMethod $method = ScanInputMethod::Manual,
-        ?string $stationContext = null,
+        ?User $actor,
+        ScanInputMethod $inputMethod = ScanInputMethod::Manual,
+        ?string $station = null,
         ?string $note = null,
-    ): ItemBatchEvent {
-        return DB::transaction(function () use ($batch, $target, $actor, $method, $stationContext, $note) {
-            $locked = ItemBatch::query()->whereKey($batch->id)->lockForUpdate()->firstOrFail();
-            $from = ItemBatchStatus::from($locked->status);
+        array $metadata = [],
+    ): bool {
+        return DB::transaction(function () use ($batch, $target, $actor, $inputMethod, $station, $note, $metadata) {
+            /** @var ItemBatch $locked */
+            $locked = ItemBatch::whereKey($batch->getKey())->lockForUpdate()->firstOrFail();
 
-            if ($from === $target) {
-                throw InvalidTransitionException::rejected("Batch sudah berstatus \"{$target->label()}\".");
+            if ($locked->status === $target) {
+                return false;
             }
 
-            if ($from->isTerminal()) {
-                $replacement = $from === ItemBatchStatus::Superseded
-                    ? ItemBatchSupersession::with('newBatch')->where('old_item_batch_id', $locked->id)->first()?->newBatch?->public_code
-                    : null;
-
-                throw InvalidTransitionException::inactive($from, $replacement);
+            if (! $locked->status->canTransitionTo($target)) {
+                throw new InvalidTransitionException($locked->status, $target, $locked->public_code);
             }
 
-            if (! $from->canTransitionTo($target)) {
-                throw InvalidTransitionException::rejected(
-                    "Tidak dapat memindahkan dari \"{$from->label()}\" ke \"{$target->label()}\"."
-                );
-            }
+            $this->apply($locked, $target, $actor, $inputMethod, $station, $note, $metadata, false);
 
-            $locked->update([
-                'status' => $target->value,
-                'status_changed_at' => now(),
-            ]);
+            $batch->refresh();
 
-            $event = $this->writeEvent($locked, $from, $target, $actor, [
-                'input_method' => $method,
-                'station_context' => $stationContext,
-                'note' => $note !== null && trim($note) !== '' ? trim($note) : null,
-            ]);
-
-            $this->syncOrderStatus($locked, $actor);
-
-            return $event;
+            return true;
         });
     }
 
     /**
-     * Mencatat event awal saat batch baru dibuat pada pendataan CSSD.
+     * Koreksi manual oleh Admin — boleh melompati peta transisi (mis. menandai
+     * alat hilang, atau membetulkan salah scan petugas), tetapi alasannya WAJIB
+     * diisi dan tetap tercatat sebagai jejak audit yang ditandai override.
      */
-    public function recordCreation(
+    public function adminOverride(
         ItemBatch $batch,
-        User $actor,
-        string $note = 'Didata saat penerimaan alat kotor.',
-    ): ItemBatchEvent {
-        return $this->writeEvent($batch, null, ItemBatchStatus::from($batch->status), $actor, [
-            'input_method' => ScanInputMethod::Manual,
-            'station_context' => 'intake',
-            'note' => $note,
-        ]);
+        ItemBatchStatus $target,
+        User $admin,
+        string $reason,
+    ): bool {
+        if (trim($reason) === '') {
+            throw new InvalidArgumentException('Alasan koreksi wajib diisi.');
+        }
+
+        return DB::transaction(function () use ($batch, $target, $admin, $reason) {
+            /** @var ItemBatch $locked */
+            $locked = ItemBatch::whereKey($batch->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($locked->status === $target) {
+                return false;
+            }
+
+            $this->apply($locked, $target, $admin, ScanInputMethod::Manual, 'Koreksi Admin', $reason, [], true);
+
+            $batch->refresh();
+
+            return true;
+        });
     }
 
     /**
-     * Menulis satu baris jejak audit. Dipakai juga oleh BarcodeReplacementService dan PickupService.
-     *
-     * @param  array{input_method?: ScanInputMethod, station_context?: ?string, note?: ?string, is_admin_override?: bool, metadata?: ?array}  $extra
+     * Treatment untuk alat steril yang masa kedaluwarsanya sudah lewat sebelum
+     * sempat diserahkan: alat tidak boleh didistribusikan, jadi dikirim balik
+     * ke tahap Pengemasan agar dikemas dan disterilkan ulang. Dibuka untuk
+     * petugas CSSD (bukan cuma Admin) karena ini bagian dari alur normal
+     * menjaga keamanan pasien, bukan koreksi kesalahan.
      */
-    public function writeEvent(ItemBatch $batch, ?ItemBatchStatus $from, ItemBatchStatus $to, ?User $actor, array $extra = []): ItemBatchEvent
+    public function flagExpiredForResterilization(ItemBatch $batch, User $actor): bool
     {
-        return ItemBatchEvent::create([
+        return DB::transaction(function () use ($batch, $actor) {
+            /** @var ItemBatch $locked */
+            $locked = ItemBatch::whereKey($batch->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($locked->status !== ItemBatchStatus::InStorage) {
+                throw new InvalidArgumentException('Hanya alat di gudang steril yang bisa ditandai kedaluwarsa.');
+            }
+
+            if (! $locked->sterilization_expired_at || $locked->sterilization_expired_at->isFuture()) {
+                throw new InvalidArgumentException('Alat ini belum melewati masa kedaluwarsa sterilisasi.');
+            }
+
+            $this->apply(
+                $locked,
+                ItemBatchStatus::Packaging,
+                $actor,
+                ScanInputMethod::Manual,
+                'Kedaluwarsa Steril',
+                'Masa sterilisasi lewat sebelum diserahkan — dikemas & disterilkan ulang.',
+                [],
+                false,
+            );
+
+            $batch->refresh();
+
+            return true;
+        });
+    }
+
+    /**
+     * Mencatat status awal saat batch pertama kali dibuat, supaya jejak audit
+     * lengkap sejak detik pertama alat masuk sistem.
+     */
+    public function recordCreation(
+        ItemBatch $batch,
+        ?User $actor,
+        ?string $note = null,
+    ): void {
+        ItemBatchEvent::create([
             'item_batch_id' => $batch->id,
             'delivery_order_id' => $batch->current_delivery_order_id,
-            'from_status' => $from,
-            'to_status' => $to,
+            'from_status' => null,
+            'to_status' => $batch->status,
             'actor_user_id' => $actor?->id,
-            'input_method' => $extra['input_method'] ?? ScanInputMethod::Manual,
-            'station_context' => $extra['station_context'] ?? null,
-            'note' => $extra['note'] ?? null,
-            'is_admin_override' => (bool) ($extra['is_admin_override'] ?? false),
-            'metadata' => $extra['metadata'] ?? null,
+            'input_method' => ScanInputMethod::Manual,
+            'station_context' => 'Pendataan CSSD',
+            'note' => $note,
+            'is_admin_override' => false,
             'occurred_at' => now(),
         ]);
     }
 
-    /**
-     * Koreksi manual oleh Admin (mis. memulihkan status keliru atau menandai hilang/pensiun).
-     * Wajib menyertakan alasan karena tercatat sebagai jejak audit permanen.
-     *
-     * @throws InvalidTransitionException
-     */
-    public function adminOverride(ItemBatch $batch, ItemBatchStatus $target, User $admin, string $reason): ItemBatchEvent
-    {
-        if (! $admin->isAdmin()) {
-            throw InvalidTransitionException::rejected('Hanya Admin yang boleh melakukan koreksi status manual.');
-        }
+    private function apply(
+        ItemBatch $batch,
+        ItemBatchStatus $target,
+        ?User $actor,
+        ScanInputMethod $inputMethod,
+        ?string $station,
+        ?string $note,
+        array $metadata,
+        bool $isOverride,
+    ): void {
+        $from = $batch->status;
 
-        $reason = trim($reason);
+        $updates = [
+            'status' => $target,
+            'status_changed_at' => now(),
+        ];
 
-        if ($reason === '') {
-            throw InvalidTransitionException::rejected('Alasan override wajib diisi.');
-        }
-
-        return DB::transaction(function () use ($batch, $target, $admin, $reason) {
-            $locked = ItemBatch::query()->whereKey($batch->id)->lockForUpdate()->firstOrFail();
-            $from = ItemBatchStatus::from($locked->status);
-
-            if ($from === $target) {
-                throw InvalidTransitionException::rejected("Batch sudah berstatus \"{$target->label()}\".");
+        // Jika batch baru masuk Gudang Steril (lolos cek steril), atur expired date
+        if ($target === ItemBatchStatus::InStorage && $from !== ItemBatchStatus::InStorage) {
+            // Ambil metode sterilisasi dari item (jika individual) atau biarkan default/autoclave
+            $method = null;
+            if ($batch->item_id && $batch->item) {
+                $method = $batch->item->sterilization_method;
             }
-
-            $locked->update([
-                'status' => $target->value,
-                'status_changed_at' => now(),
-            ]);
-
-            $event = $this->writeEvent($locked, $from, $target, $admin, [
-                'input_method' => ScanInputMethod::Manual,
-                'station_context' => 'admin_override',
-                'note' => $reason,
-                'is_admin_override' => true,
-            ]);
-
-            $this->syncOrderStatus($locked, $admin);
-
-            return $event;
-        });
-    }
-
-    /**
-     * Menyelaraskan status DeliveryOrder induk dengan progres batch aktif di dalamnya.
-     */
-    private function syncOrderStatus(ItemBatch $batch, User $actor): void
-    {
-        if (! $batch->current_delivery_order_id) {
-            return;
+            
+            // Jika tidak ada di item, gunakan metode terakhir atau default Autoclave
+            $method = $method ?? $batch->sterilization_method ?? \App\Enums\SterilizationMethod::Autoclave;
+            
+            $updates['sterilization_method'] = $method;
+            $updates['sterilization_expired_at'] = now()->addMonths($method->expirationMonths());
         }
 
-        $order = DeliveryOrder::query()->whereKey($batch->current_delivery_order_id)->lockForUpdate()->first();
+        $batch->forceFill($updates)->save();
 
-        if (! $order || ! $order->status->isOpen()) {
-            return;
-        }
-
-        $activeStatuses = $order->itemBatches()
-            ->whereNotIn('status', ItemBatchStatus::terminalValues())
-            ->pluck('status');
-
-        if ($activeStatuses->isEmpty()) {
-            return;
-        }
-
-        $allReceived = $activeStatuses->every(fn (string $s) => in_array($s, [
-            ItemBatchStatus::InUnit->value,
-            ItemBatchStatus::InUse->value,
-        ], true));
-
-        $allReadyOrDone = $activeStatuses->every(fn (string $s) => in_array($s, [
-            ItemBatchStatus::SterileStored->value,
-            ItemBatchStatus::ReadyForPickup->value,
-            ItemBatchStatus::InUnit->value,
-            ItemBatchStatus::InUse->value,
-        ], true));
-
-        $anyStarted = $activeStatuses->contains(
-            fn (string $s) => $s !== ItemBatchStatus::ReturnedDirty->value
-        );
-
-        $target = match (true) {
-            $allReceived => DeliveryOrderStatus::Completed,
-            $allReadyOrDone => DeliveryOrderStatus::ReadyForDistribution,
-            $anyStarted => DeliveryOrderStatus::Processing,
-            default => null,
-        };
-
-        if (! $target || $order->status === $target) {
-            return;
-        }
-
-        $from = $order->status;
-        $order->update(['status' => $target]);
-
-        $note = match ($target) {
-            DeliveryOrderStatus::Completed => 'Seluruh alat pada order telah diterima unit.',
-            DeliveryOrderStatus::ReadyForDistribution => 'Seluruh alat selesai disterilkan dan siap didistribusikan.',
-            DeliveryOrderStatus::Processing => 'Alat mulai diproses di CSSD.',
-            default => null,
-        };
-
-        DeliveryOrderEvent::create([
-            'delivery_order_id' => $order->id,
+        ItemBatchEvent::create([
+            'item_batch_id' => $batch->id,
+            'delivery_order_id' => $batch->current_delivery_order_id,
             'from_status' => $from,
             'to_status' => $target,
-            'actor_user_id' => $actor->id,
+            'actor_user_id' => $actor?->id,
+            'input_method' => $inputMethod,
+            'station_context' => $station,
             'note' => $note,
+            'is_admin_override' => $isOverride,
+            'metadata' => $metadata ?: null,
             'occurred_at' => now(),
         ]);
     }

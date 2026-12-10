@@ -5,140 +5,71 @@ namespace App\Services;
 use App\Enums\BatchType;
 use App\Enums\ItemBatchStatus;
 use App\Enums\ScanInputMethod;
-use App\Exceptions\InvalidTransitionException;
 use App\Models\ItemBatch;
+use App\Models\ItemBatchEvent;
 use App\Models\ItemBatchSupersession;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 
 /**
- * Mengganti barcode: satu atau banyak barcode lama -> satu barcode baru.
+ * Penggantian barcode setelah alat dinyatakan bersih ("mengubah barcode lama"
+ * pada alur). Dipakai terutama saat beberapa alat lepasan dirakit kembali
+ * menjadi satu set — beberapa barcode lama menyatu jadi satu barcode baru,
+ * disertai foto set yang sudah dirakit.
  *
- * Dua kasus nyata di CSSD:
- *  - Cetak ulang  : label rusak/hilang/tak terbaca. 1 lama -> 1 baru, isi sama.
- *  - Rakit set    : beberapa alat lepasan yang sudah bersih dirakit jadi satu set.
- *                   N lama -> 1 baru bertipe Set.
- *
- * Barcode lama TIDAK dihapus: statusnya menjadi "superseded" dan ditautkan ke
- * barcode baru, sehingga riwayat tetap utuh untuk audit kehilangan alat.
- * Barcode baru mewarisi status siklus barcode lama (mis. tetap "Inspeksi & Pengemasan").
+ * Barcode lama TIDAK dihapus, hanya ditandai 'superseded' dan ditautkan ke
+ * barcode baru, sehingga riwayat lintas siklus tetap bisa ditelusuri saat audit.
  */
 class BarcodeReplacementService
 {
-    public const CONTEXT = 'Ganti Barcode';
-
     public function __construct(
         private readonly PublicCodeGenerator $codes,
-        private readonly ItemBatchTransitionService $transitions,
     ) {}
 
-    /** Cetak ulang label yang rusak/hilang: isi batch tidak berubah. */
-    public function reprint(string $oldCode, User $actor, string $reason): ItemBatch
-    {
-        $old = ItemBatch::query()->where('public_code', PublicCodeGenerator::normalize($oldCode))->first();
-
-        if (! $old) {
-            throw InvalidTransitionException::codeNotFound($oldCode);
-        }
-
-        return $this->replace(
-            [$oldCode],
-            $actor,
-            $reason,
-            $old->batch_type,
-            $old->instrument_set_id,
-            $old->item_id,
-            $old->quantity,
-        );
-    }
-
-    /** Beberapa batch bersih dirakit menjadi satu set baru. */
-    public function assembleSet(array $oldCodes, int $instrumentSetId, User $actor, string $reason): ItemBatch
-    {
-        return $this->replace($oldCodes, $actor, $reason, BatchType::Set, $instrumentSetId, null, 1);
-    }
-
     /**
-     * @param  array<int, string>  $oldCodes
-     *
-     * @throws InvalidTransitionException
+     * @param  array<int, int>  $oldBatchIds
      */
     public function replace(
-        array $oldCodes,
-        User $actor,
-        string $reason,
+        array $oldBatchIds,
+        User $staff,
         BatchType $newType,
         ?int $instrumentSetId,
         ?int $itemId,
-        ?int $quantity,
+        int $quantity,
+        ?string $reason = null,
+        ?string $photoPath = null,
     ): ItemBatch {
-        $codes = collect($oldCodes)
-            ->map(fn ($c) => PublicCodeGenerator::normalize((string) $c))
-            ->filter()
-            ->unique()
-            ->values();
-
-        $reason = trim($reason);
-
-        if ($codes->isEmpty()) {
-            throw InvalidTransitionException::rejected('Pilih minimal satu barcode lama.');
+        if ($oldBatchIds === []) {
+            throw new InvalidArgumentException('Pilih minimal satu barcode lama untuk diganti.');
         }
 
-        if ($reason === '') {
-            throw InvalidTransitionException::rejected('Alasan penggantian wajib diisi.');
-        }
+        return DB::transaction(function () use ($oldBatchIds, $staff, $newType, $instrumentSetId, $itemId, $quantity, $reason, $photoPath) {
+            $oldBatches = ItemBatch::whereIn('id', $oldBatchIds)->lockForUpdate()->get();
 
-        if ($newType === BatchType::Set && ! $instrumentSetId) {
-            throw InvalidTransitionException::rejected('Pilih set alat untuk barcode baru.');
-        }
-
-        if ($newType === BatchType::Individual && (! $itemId || ! $quantity || $quantity < 1)) {
-            throw InvalidTransitionException::rejected('Pilih alat dan jumlah untuk barcode baru.');
-        }
-
-        return DB::transaction(function () use ($codes, $actor, $reason, $newType, $instrumentSetId, $itemId, $quantity) {
-            // Dikunci urut id supaya dua penggantian bersamaan tidak saling deadlock.
-            $olds = ItemBatch::query()
-                ->whereIn('public_code', $codes->all())
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->get();
-
-            $missing = $codes->diff($olds->pluck('public_code'));
-            if ($missing->isNotEmpty()) {
-                throw InvalidTransitionException::codeNotFound($missing->first());
+            if ($oldBatches->count() !== count($oldBatchIds)) {
+                throw new InvalidArgumentException('Sebagian barcode lama tidak ditemukan.');
             }
 
-            foreach ($olds as $old) {
-                $oldStatus = ItemBatchStatus::from($old->status);
+            // Semua barcode lama harus milik unit yang sama, supaya kepemilikan
+            // alat tidak tertukar antar unit saat perakitan ulang.
+            $unitIds = $oldBatches->pluck('origin_unit_id')->unique();
+            if ($unitIds->count() > 1) {
+                throw new InvalidArgumentException('Barcode lama berasal dari unit berbeda dan tidak bisa digabung.');
+            }
 
-                if ($oldStatus->isTerminal()) {
-                    throw InvalidTransitionException::inactive(
-                        $oldStatus,
-                        $oldStatus === ItemBatchStatus::Superseded
-                            ? ItemBatchSupersession::with('newBatch')->where('old_item_batch_id', $old->id)->first()?->newBatch?->public_code
-                            : null,
-                    );
+            foreach ($oldBatches as $old) {
+                if (! $old->status->isActive()) {
+                    throw new InvalidArgumentException("Barcode {$old->public_code} sudah tidak aktif dan tidak bisa diganti.");
+                }
+
+                if ($old->supersededBy()->exists()) {
+                    throw new InvalidArgumentException("Barcode {$old->public_code} sudah pernah diganti sebelumnya.");
                 }
             }
 
-            if ($olds->pluck('status')->unique()->count() > 1) {
-                throw InvalidTransitionException::rejected(
-                    'Semua barcode lama harus berada di tahap yang sama sebelum digabung.'
-                );
-            }
-
-            if ($olds->pluck('origin_unit_id')->unique()->count() > 1) {
-                throw InvalidTransitionException::rejected('Barcode dari unit asal yang berbeda tidak boleh digabung.');
-            }
-
-            $first = $olds->first();
-            $status = ItemBatchStatus::from($first->status);
+            $reference = $oldBatches->first();
             $now = now();
-
-            $sameOrder = $olds->pluck('current_delivery_order_id')->unique()->count() === 1;
-            $sameLine = $olds->pluck('delivery_order_line_id')->unique()->count() === 1;
-            $sameMethod = $olds->pluck('sterilization_method')->map(fn ($m) => $m?->value)->unique()->count() === 1;
 
             $new = ItemBatch::create([
                 'public_code' => $this->codes->generate(),
@@ -146,37 +77,50 @@ class BarcodeReplacementService
                 'instrument_set_id' => $newType === BatchType::Set ? $instrumentSetId : null,
                 'item_id' => $newType === BatchType::Individual ? $itemId : null,
                 'quantity' => $newType === BatchType::Set ? 1 : $quantity,
-                'status' => $status->value,
+                'status' => ItemBatchStatus::CleanPendingPack,
                 'status_changed_at' => $now,
-                'sterilization_method' => $sameMethod ? $first->sterilization_method : null,
-                'origin_unit_id' => $first->origin_unit_id,
-                'current_delivery_order_id' => $sameOrder ? $first->current_delivery_order_id : null,
-                'delivery_order_line_id' => $sameLine ? $first->delivery_order_line_id : null,
+                'origin_unit_id' => $reference->origin_unit_id,
+                'current_delivery_order_id' => $reference->current_delivery_order_id,
+                'delivery_order_line_id' => $reference->delivery_order_line_id,
+                'assembled_photo_path' => $photoPath,
             ]);
 
-            $oldCodes = $olds->pluck('public_code')->all();
-
-            $this->transitions->writeEvent($new, null, $status, $actor, [
+            ItemBatchEvent::create([
+                'item_batch_id' => $new->id,
+                'delivery_order_id' => $new->current_delivery_order_id,
+                'from_status' => null,
+                'to_status' => ItemBatchStatus::CleanPendingPack,
+                'actor_user_id' => $staff->id,
                 'input_method' => ScanInputMethod::Manual,
-                'station_context' => self::CONTEXT,
-                'note' => 'Barcode pengganti untuk '.implode(', ', $oldCodes).'. '.$reason,
-                'metadata' => ['replaces' => $oldCodes],
+                'station_context' => 'Penggantian Barcode',
+                'note' => 'Barcode baru menggantikan: '.$oldBatches->pluck('public_code')->join(', '),
+                'occurred_at' => $now,
             ]);
 
-            foreach ($olds as $old) {
-                $old->update(['status' => ItemBatchStatus::Superseded->value, 'status_changed_at' => $now]);
+            foreach ($oldBatches as $old) {
+                $from = $old->status;
 
-                $this->transitions->writeEvent($old, $status, ItemBatchStatus::Superseded, $actor, [
+                $old->forceFill([
+                    'status' => ItemBatchStatus::Superseded,
+                    'status_changed_at' => $now,
+                ])->save();
+
+                ItemBatchEvent::create([
+                    'item_batch_id' => $old->id,
+                    'delivery_order_id' => $old->current_delivery_order_id,
+                    'from_status' => $from,
+                    'to_status' => ItemBatchStatus::Superseded,
+                    'actor_user_id' => $staff->id,
                     'input_method' => ScanInputMethod::Manual,
-                    'station_context' => self::CONTEXT,
-                    'note' => "Diganti oleh {$new->public_code}. {$reason}",
-                    'metadata' => ['replaced_by' => $new->public_code],
+                    'station_context' => 'Penggantian Barcode',
+                    'note' => "Digantikan barcode baru {$new->public_code}.".($reason ? " Alasan: {$reason}" : ''),
+                    'occurred_at' => $now,
                 ]);
 
                 ItemBatchSupersession::create([
                     'old_item_batch_id' => $old->id,
                     'new_item_batch_id' => $new->id,
-                    'created_by_user_id' => $actor->id,
+                    'created_by_user_id' => $staff->id,
                     'reason' => $reason,
                 ]);
             }

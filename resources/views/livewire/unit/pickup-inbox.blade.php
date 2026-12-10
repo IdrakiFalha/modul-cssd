@@ -1,218 +1,119 @@
-<div wire:poll.15s>
-    <x-page-header title="Pengambilan &amp; Pemakaian Alat"
-                   subtitle="Konfirmasi penerimaan alat steril dari CSSD dan tandai alat saat sedang dipakai di unit" />
+<div wire:poll.20s>
+    <x-page-header title="Penerimaan Alat Steril"
+                   :subtitle="'Konfirmasi alat yang dikembalikan CSSD ke ' . auth()->user()->unit->name . '.'" />
 
-    @if ($feedbackError)
-        <div role="alert" class="mb-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
-            {{ $feedbackError }}
-        </div>
-    @endif
-
-    <div class="space-y-6">
-        <div class="card overflow-hidden">
-            <div class="border-b border-border-hairline px-5 py-4">
-                <h2 class="text-base font-semibold text-ink-primary">
-                    Menunggu konfirmasi terima ({{ $pendingPickups->count() }})
-                </h2>
-            </div>
-
-            <div class="divide-y divide-border-hairline">
-                @forelse ($pendingPickups as $pickup)
-                    <div wire:key="pending-{{ $pickup->id }}" class="flex flex-wrap items-start justify-between gap-4 p-5">
-                        <div class="min-w-0 flex-1 space-y-2">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="font-mono text-sm font-semibold text-ink-primary">{{ $pickup->pickup_number }}</span>
-                                <x-state-pill :state="$pickup->status" />
-                                <span class="rounded-md bg-surface-subtle px-2 py-0.5 text-xs font-medium text-ink-secondary ring-1 ring-inset ring-border-hairline">
+    <div class="grid gap-5 lg:grid-cols-3">
+        <div class="space-y-5 lg:col-span-2">
+            @forelse ($pending as $pickup)
+                <div wire:key="pickup-{{ $pickup->id }}" class="card border-emerald-300">
+                    <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono text-sm font-semibold text-slate-900">{{ $pickup->pickup_number }}</span>
+                                <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">
                                     {{ $pickup->delivery_method->label() }}
                                 </span>
                             </div>
-
-                            <p class="stat-num text-xs text-ink-muted">
-                                Disiapkan oleh {{ $pickup->dispatchedBy?->name ?? 'Petugas CSSD' }}
-                                pada {{ $pickup->dispatched_at->format('d/m/Y H:i') }}
-                                @if ($pickup->notes)
-                                    · {{ $pickup->notes }}
-                                @endif
+                            <p class="mt-1 text-xs text-slate-500">
+                                Disiapkan {{ $pickup->dispatchedBy->name }} · {{ $pickup->dispatched_at->format('d/m/Y H:i') }}
                             </p>
-
-                            <div class="flex flex-wrap gap-2 pt-1">
-                                @foreach ($pickup->batches as $batch)
-                                    <a href="{{ route('batches.show', $batch) }}" wire:navigate
-                                       class="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border-hairline bg-surface-subtle px-3 py-1.5 text-xs transition-colors duration-150 hover:border-brand">
-                                        <span class="font-mono font-semibold text-brand">{{ $batch->public_code }}</span>
-                                        <span class="text-ink-primary">{{ $batch->displayName() }} ({{ $batch->displayQuantity() }})</span>
-                                    </a>
-                                @endforeach
-                            </div>
                         </div>
 
-                        <button type="button"
-                                wire:click="openConfirm({{ $pickup->id }})"
+                        <button wire:click="confirm({{ $pickup->id }})"
+                                wire:confirm="Konfirmasi bahwa {{ $pickup->itemBatches->count() }} alat pada {{ $pickup->pickup_number }} sudah Anda terima?"
                                 class="btn-primary shrink-0">
-                            Konfirmasi Terima
+                            Diterima
                         </button>
                     </div>
-                @empty
-                    <div class="p-6">
-                        <x-empty-state title="Tidak ada pengiriman menunggu konfirmasi"
-                                       description="Pengiriman alat steril yang siap diambil atau sedang diantar CSSD akan muncul di sini." />
+
+                    <div class="overflow-x-auto">
+                        <table class="table-base">
+                            <thead>
+                                <tr><th>Kode Label</th><th>Alat / Set</th><th>Jumlah</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($pickup->itemBatches as $batch)
+                                    <tr wire:key="pb-{{ $batch->id }}">
+                                        <td class="font-mono text-xs text-slate-600">{{ $batch->public_code }}</td>
+                                        <td class="font-medium text-slate-900">{{ $batch->displayName() }}</td>
+                                        <td>{{ $batch->displayQuantity() }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
                     </div>
-                @endforelse
+
+                    @if ($pickup->notes)
+                        <div class="border-t border-slate-200 bg-slate-50 px-5 py-3 text-sm text-slate-600">
+                            <span class="font-medium">Catatan CSSD:</span> {{ $pickup->notes }}
+                        </div>
+                    @endif
+                </div>
+            @empty
+                <x-empty-state title="Tidak ada alat menunggu konfirmasi"
+                               description="Anda akan menerima notifikasi begitu CSSD menyiapkan alat steril untuk unit ini." />
+            @endforelse
+
+            <div class="card">
+                <div class="border-b border-slate-200 px-5 py-4">
+                    <h2 class="text-sm font-semibold text-slate-900">Riwayat Penerimaan</h2>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="table-base">
+                        <thead>
+                            <tr><th>Nomor</th><th>Jumlah Alat</th><th>Dikonfirmasi</th><th>Oleh</th></tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($history as $row)
+                                <tr wire:key="hist-{{ $row->id }}">
+                                    <td class="font-mono text-xs text-slate-600">{{ $row->pickup_number }}</td>
+                                    <td>{{ $row->item_batches_count }} alat</td>
+                                    <td>{{ $row->confirmed_at->format('d/m/Y H:i') }}</td>
+                                    <td>{{ $row->confirmedBy?->name ?? '—' }}</td>
+                                </tr>
+                            @empty
+                                <x-empty-state colspan="4" title="Belum ada riwayat penerimaan" />
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+                @if ($history->hasPages())
+                    <div class="border-t border-slate-200 p-4">{{ $history->links() }}</div>
+                @endif
             </div>
         </div>
 
-        <div class="card p-5">
-            <h2 class="text-base font-semibold text-ink-primary">Tandai alat sedang dipakai (scan atau ketik kode QR)</h2>
-            <p class="mt-0.5 text-xs text-ink-secondary">
-                Pindai label QR pada kemasan alat yang sudah diterima unit saat mulai digunakan untuk tindakan.
-            </p>
+        <div class="space-y-5">
+            <div class="card p-5">
+                <h2 class="text-sm font-semibold text-slate-900">Tandai Alat Dipakai</h2>
+                <p class="mt-1 text-xs text-slate-500">
+                    Scan label alat saat mulai digunakan, agar posisinya tercatat.
+                </p>
 
-            <form wire:submit="markInUseByCode" class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
-                <div class="flex-1">
-                    <label for="in-use-code" class="field-label">Kode label alat</label>
-                    <input id="in-use-code" type="text" wire:model="inUseCode"
-                           autocomplete="off" autocapitalize="characters" spellcheck="false"
-                           placeholder="CSSD-XXXXXXXX"
-                           class="field-input font-mono uppercase tracking-wider">
+                <div class="mt-3">
+                    <x-scan-input submit="markInUse" label="Scan atau ketik kode label" />
                 </div>
-                <button type="submit" class="btn-primary shrink-0" wire:loading.attr="disabled" wire:target="markInUseByCode">
-                    <span wire:loading.remove wire:target="markInUseByCode">Tandai Dipakai</span>
-                    <span wire:loading wire:target="markInUseByCode">Memproses...</span>
-                </button>
-            </form>
 
-            @if ($inUseFeedback)
-                @php
-                    $isOk = $inUseFeedback['type'] === 'success';
-                @endphp
-                <div role="{{ $isOk ? 'status' : 'alert' }}"
-                     aria-live="polite"
-                     @class([
-                         'mt-3 rounded-lg border px-4 py-2.5 text-sm',
-                         'border-emerald-300 bg-emerald-50 text-emerald-950' => $isOk,
-                         'border-red-300 bg-red-50 text-red-800' => ! $isOk,
-                     ])>
-                    {{ $inUseFeedback['message'] }}
-                </div>
-            @endif
-        </div>
+                @if ($feedback)
+                    <p @class([
+                        'mt-2 text-sm',
+                        'text-emerald-700' => $feedbackType === 'success',
+                        'text-red-600' => $feedbackType === 'error',
+                        'text-slate-500' => $feedbackType === 'info',
+                    ])>{{ $feedback }}</p>
+                @endif
 
-        <div class="card overflow-hidden">
-            <div class="border-b border-border-hairline px-5 py-4">
-                <h2 class="text-base font-semibold text-ink-primary">
-                    Stok steril di unit ({{ $unitBatches->count() }})
-                </h2>
-                <p class="mt-0.5 text-xs text-ink-muted">Atau klik langsung tombol di daftar berikut saat alat mulai digunakan.</p>
+                <p class="mt-3 text-xs text-slate-400">
+                    Alat yang tidak jadi dipakai tidak perlu discan — sistem tetap mengenalinya
+                    saat dikembalikan ke CSSD.
+                </p>
             </div>
 
-            <div class="overflow-x-auto">
-                <table class="table-base">
-                    <thead>
-                        <tr>
-                            <th>Kode label</th>
-                            <th>Alat / set</th>
-                            <th>Jumlah</th>
-                            <th>Status</th>
-                            <th>Diperbarui</th>
-                            <th class="text-right">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($unitBatches as $batch)
-                            <tr wire:key="unit-batch-{{ $batch->id }}">
-                                <td>
-                                    <a href="{{ route('batches.show', $batch) }}" wire:navigate
-                                       class="font-mono text-xs font-semibold text-brand hover:underline">
-                                        {{ $batch->public_code }}
-                                    </a>
-                                </td>
-                                <td class="font-medium text-ink-primary">{{ $batch->displayName() }}</td>
-                                <td>{{ $batch->displayQuantity() }}</td>
-                                <td><x-state-pill :state="$batch->statusEnum()" /></td>
-                                <td class="whitespace-nowrap font-mono text-xs text-ink-muted">{{ $batch->status_changed_at?->format('d/m/Y H:i') }}</td>
-                                <td class="text-right">
-                                    @can('markInUse', $batch)
-                                        <button type="button"
-                                                wire:click="markInUse({{ $batch->id }})"
-                                                wire:loading.attr="disabled"
-                                                wire:target="markInUse({{ $batch->id }})"
-                                                class="btn-secondary">
-                                            <span wire:loading.remove wire:target="markInUse({{ $batch->id }})">Tandai Sedang Dipakai</span>
-                                            <span wire:loading wire:target="markInUse({{ $batch->id }})">Memproses...</span>
-                                        </button>
-                                    @else
-                                        <span class="text-xs text-ink-muted">Sudah dipakai</span>
-                                    @endcan
-                                </td>
-                            </tr>
-                        @empty
-                            <x-empty-state colspan="6"
-                                           title="Belum ada stok alat steril di unit"
-                                           description="Konfirmasi penerimaan di atas terlebih dahulu." />
-                        @endforelse
-                    </tbody>
-                </table>
+            <div class="card p-5">
+                <div class="text-sm text-slate-500">Alat sedang di unit ini</div>
+                <div class="mt-1 text-3xl font-semibold text-slate-900">{{ $atUnitCount }}</div>
+                <p class="mt-1 text-xs text-slate-400">Sudah diambil atau sedang dipakai.</p>
             </div>
-        </div>
-
-        <div class="card overflow-hidden">
-            <div class="border-b border-border-hairline px-5 py-4">
-                <h2 class="text-base font-semibold text-ink-primary">Riwayat penerimaan unit</h2>
-            </div>
-
-            <div class="overflow-x-auto">
-                <table class="table-base">
-                    <thead>
-                        <tr>
-                            <th>No. pickup</th>
-                            <th>Metode</th>
-                            <th>Batch</th>
-                            <th>Diterima oleh</th>
-                            <th>Waktu terima</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($historyPickups as $pickup)
-                            <tr wire:key="hist-{{ $pickup->id }}">
-                                <td class="font-mono text-xs font-semibold text-ink-primary">{{ $pickup->pickup_number }}</td>
-                                <td>{{ $pickup->delivery_method->label() }}</td>
-                                <td>{{ $pickup->batches_count }} batch</td>
-                                <td>{{ $pickup->receiver_name ?: ($pickup->confirmedBy?->name ?? '-') }}</td>
-                                <td class="whitespace-nowrap font-mono text-xs text-ink-muted">{{ $pickup->confirmed_at?->format('d/m/Y H:i') }}</td>
-                            </tr>
-                        @empty
-                            <x-empty-state colspan="5"
-                                           title="Belum ada riwayat penerimaan"
-                                           description="Daftar distribusi yang sudah Anda konfirmasi akan tersimpan di sini." />
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-
-            @if ($historyPickups->hasPages())
-                <div class="border-t border-border-hairline px-5 py-3">
-                    {{ $historyPickups->links() }}
-                </div>
-            @endif
         </div>
     </div>
-
-    <x-modal :show="$showConfirmModal" title="Konfirmasi Penerimaan Alat Steril">
-        <form wire:submit="confirmReceipt" id="confirm-receipt-form" class="space-y-4">
-            <div>
-                <label for="receiver-name" class="field-label">Nama Penerima di Unit</label>
-                <input id="receiver-name" type="text" wire:model="receiverName" class="field-input">
-                @error('receiverName') <p class="field-error" role="alert">{{ $message }}</p> @enderror
-            </div>
-        </form>
-
-        <x-slot:footer>
-            <button type="button" wire:click="closeModal" class="btn-secondary">Batal</button>
-            <button type="submit" form="confirm-receipt-form" class="btn-primary" wire:loading.attr="disabled" wire:target="confirmReceipt">
-                <span wire:loading.remove wire:target="confirmReceipt">Konfirmasi Terima</span>
-                <span wire:loading wire:target="confirmReceipt">Menyimpan...</span>
-            </button>
-        </x-slot:footer>
-    </x-modal>
 </div>

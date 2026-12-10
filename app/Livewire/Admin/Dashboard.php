@@ -3,13 +3,13 @@
 namespace App\Livewire\Admin;
 
 use App\Enums\ItemBatchStatus;
+use App\Enums\UserRole;
 use App\Enums\ZoneBucket;
 use App\Models\DeliveryOrder;
 use App\Models\InstrumentSet;
 use App\Models\Item;
 use App\Models\ItemBatch;
 use App\Models\ItemBatchEvent;
-use App\Models\Pickup;
 use App\Models\Unit;
 use App\Models\User;
 use Livewire\Component;
@@ -23,51 +23,30 @@ class Dashboard extends Component
             ->groupBy('status')
             ->pluck('total', 'status');
 
-        $zoneCounts = [
-            ZoneBucket::Dirty->value => 0,
-            ZoneBucket::Clean->value => 0,
-            ZoneBucket::Sterile->value => 0,
-            ZoneBucket::Inactive->value => 0,
-        ];
-
-        $flowCounts = [
-            'dirty' => 0,
-            'clean' => 0,
-            'sterile' => 0,
-            'unit' => 0,
-        ];
-
-        foreach ($statusCounts as $status => $total) {
-            $enum = ItemBatchStatus::tryFrom((string) $status);
-
-            if ($enum) {
-                $zoneCounts[$enum->zone()->value] += (int) $total;
-
-                $stage = $enum->flowStage();
-                if (array_key_exists($stage, $flowCounts)) {
-                    $flowCounts[$stage] += (int) $total;
-                }
-            }
-        }
-
-        $recentEvents = ItemBatchEvent::query()
-            ->with(['itemBatch.instrumentSet', 'itemBatch.item', 'actor'])
-            ->latest('occurred_at')
-            ->latest('id')
-            ->limit(10)
-            ->get();
-
         return view('livewire.admin.dashboard', [
-            'zones' => ZoneBucket::cases(),
-            'zoneCounts' => $zoneCounts,
-            'flowCounts' => $flowCounts,
-            'openOrdersCount' => DeliveryOrder::open()->count(),
-            'pendingPickupsCount' => Pickup::pendingConfirmation()->count(),
-            'activeUnitsCount' => Unit::active()->count(),
-            'activeItemsCount' => Item::active()->count(),
-            'activeSetsCount' => InstrumentSet::active()->count(),
-            'activeUsersCount' => User::active()->count(),
-            'recentEvents' => $recentEvents,
+            'masterStats' => [
+                ['label' => 'Unit Aktif', 'value' => Unit::active()->count(), 'route' => 'admin.units'],
+                ['label' => 'Jenis Alat', 'value' => Item::active()->count(), 'route' => 'admin.items'],
+                ['label' => 'Set Alat', 'value' => InstrumentSet::active()->count(), 'route' => 'admin.instrument-sets'],
+                ['label' => 'Pengguna Aktif', 'value' => User::active()->count(), 'route' => 'admin.users'],
+            ],
+            'operationalStats' => [
+                ['label' => 'Alat Dilacak', 'value' => ItemBatch::active()->count(), 'route' => 'admin.audit'],
+                ['label' => 'Order Berjalan', 'value' => DeliveryOrder::open()->count(), 'route' => 'cssd.orders'],
+                ['label' => 'Ditandai Hilang', 'value' => (int) ($statusCounts[ItemBatchStatus::Lost->value] ?? 0), 'alert' => true, 'route' => 'admin.audit', 'params' => ['status' => ItemBatchStatus::Lost->value]],
+                ['label' => 'Koreksi Admin', 'value' => ItemBatchEvent::where('is_admin_override', true)->count(), 'route' => 'admin.audit'],
+            ],
+            'zoneTotals' => collect(ZoneBucket::trackedByUnit())->map(fn (ZoneBucket $zone) => [
+                'zone' => $zone,
+                'count' => collect($zone->statuses())
+                    ->sum(fn (ItemBatchStatus $s) => (int) ($statusCounts[$s->value] ?? 0)),
+                'route' => 'admin.audit',
+                'params' => ['zona' => $zone->value],
+            ]),
+            'usersByRole' => collect(UserRole::cases())->map(fn (UserRole $role) => [
+                'label' => $role->label(),
+                'count' => User::active()->where('role', $role)->count(),
+            ]),
         ]);
     }
 }

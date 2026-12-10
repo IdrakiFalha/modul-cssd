@@ -2,158 +2,163 @@
 
 namespace App\Livewire\Cssd;
 
+use App\Enums\BatchType;
 use App\Enums\ItemBatchStatus;
-use App\Exceptions\InvalidTransitionException;
 use App\Models\InstrumentSet;
+use App\Models\Item;
 use App\Models\ItemBatch;
 use App\Services\BarcodeReplacementService;
 use App\Services\PublicCodeGenerator;
+use Illuminate\Support\Facades\Storage;
+use InvalidArgumentException;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 /**
- * Ganti barcode: cetak ulang label rusak/hilang, atau rakit beberapa batch
- * bersih menjadi satu set. Kode lama dimasukkan dengan scanner fisik atau diketik.
+ * Mengganti barcode alat yang sudah bersih ("mengubah barcode lama" pada alur).
+ *
+ * Kegunaan utamanya: beberapa alat lepasan yang sudah bersih dirakit kembali
+ * menjadi satu set, lalu diwakili SATU barcode baru disertai foto set terakit.
+ * Barcode lama tidak hilang — ditandai diganti dan tetap tertaut untuk audit.
  */
 class BarcodeReplacement extends Component
 {
-    public const MODE_REPRINT = 'reprint';
+    use WithFileUploads;
 
-    public const MODE_ASSEMBLE = 'assemble';
+    public string $code = '';
 
-    public string $mode = self::MODE_REPRINT;
+    /** @var array<int, int> */
+    public array $selectedIds = [];
 
-    public string $codeInput = '';
+    public string $newType = 'set';
 
-    /** @var array<int, string> */
-    public array $oldCodes = [];
+    public string $instrument_set_id = '';
 
-    public string $instrumentSetId = '';
+    public string $item_id = '';
+
+    public int $quantity = 1;
 
     public string $reason = '';
 
-    public ?string $newCode = null;
+    public $photo;
 
-    public function updatedMode(): void
-    {
-        $this->resetErrorBag();
+    public string $feedback = '';
 
-        // Cetak ulang hanya untuk satu barcode.
-        if ($this->mode === self::MODE_REPRINT && count($this->oldCodes) > 1) {
-            $this->oldCodes = array_slice($this->oldCodes, 0, 1);
-        }
-    }
+    public string $feedbackType = '';
 
+    /** Menambahkan barcode lama ke daftar — lewat scan atau ketik manual. */
     public function addCode(): void
     {
-        $this->resetErrorBag('codeInput');
-        $code = PublicCodeGenerator::normalize($this->codeInput);
-        $this->codeInput = '';
+        $code = PublicCodeGenerator::normalize($this->code);
+        $this->code = '';
 
         if ($code === '') {
             return;
         }
 
-        if (in_array($code, $this->oldCodes, true)) {
-            $this->addError('codeInput', "{$code} sudah ada di daftar.");
-
-            return;
-        }
-
-        if ($this->mode === self::MODE_REPRINT && $this->oldCodes !== []) {
-            $this->addError('codeInput', 'Cetak ulang hanya untuk satu barcode. Hapus yang lama atau pilih mode Rakit Set.');
-
-            return;
-        }
-
-        $batch = ItemBatch::query()->where('public_code', $code)->first();
+        $batch = ItemBatch::where('public_code', $code)->first();
 
         if (! $batch) {
-            $this->addError('codeInput', "Kode {$code} tidak ditemukan.");
+            $this->flash('error', "Kode {$code} tidak dikenal.");
 
             return;
         }
 
-        $status = ItemBatchStatus::from($batch->status);
-
-        if ($status->isTerminal()) {
-            $this->addError('codeInput', "{$code} sudah tidak beredar ({$status->label()}).");
+        if (in_array($batch->id, $this->selectedIds, true)) {
+            $this->flash('info', "Kode {$code} sudah ada di daftar.");
 
             return;
         }
 
-        $first = $this->oldCodes === [] ? null : ItemBatch::where('public_code', $this->oldCodes[0])->first();
-
-        if ($first && ($first->status !== $batch->status || $first->origin_unit_id !== $batch->origin_unit_id)) {
-            $this->addError('codeInput', 'Barcode yang digabung harus di tahap yang sama dan dari unit asal yang sama.');
+        // Penggantian barcode hanya masuk akal setelah alat dinyatakan bersih.
+        if ($batch->status !== ItemBatchStatus::CleanlinessCheckPending && $batch->status !== ItemBatchStatus::CleanPendingPack) {
+            $this->flash('error', "{$code} berstatus \"{$batch->status->label()}\" — barcode hanya bisa diganti setelah alat lolos cek kebersihan.");
 
             return;
         }
 
-        $this->oldCodes[] = $code;
+        $this->selectedIds[] = $batch->id;
+        $this->flash('success', "{$code} ditambahkan.");
     }
 
-    public function removeCode(int $index): void
+    public function removeCode(int $id): void
     {
-        unset($this->oldCodes[$index]);
-        $this->oldCodes = array_values($this->oldCodes);
-    }
-
-    public function dismissResult(): void
-    {
-        $this->newCode = null;
+        $this->selectedIds = array_values(array_filter($this->selectedIds, fn (int $v) => $v !== $id));
     }
 
     public function save(BarcodeReplacementService $service): void
     {
-        $this->resetErrorBag();
-        $this->newCode = null;
+        $this->authorize('advanceStage', ItemBatch::class);
 
         $rules = [
-            'oldCodes' => ['required', 'array', 'min:1'],
-            'reason' => ['required', 'string', 'min:3', 'max:500'],
+            'selectedIds' => ['required', 'array', 'min:1'],
+            'newType' => ['required', 'in:set,individual'],
+            'reason' => ['nullable', 'string', 'max:500'],
+            'photo' => ['nullable', 'image', 'max:4096'],
         ];
 
-        if ($this->mode === self::MODE_ASSEMBLE) {
-            $rules['instrumentSetId'] = ['required', 'exists:instrument_sets,id'];
+        if ($this->newType === BatchType::Set->value) {
+            $rules['instrument_set_id'] = ['required', 'exists:instrument_sets,id'];
+        } else {
+            $rules['item_id'] = ['required', 'exists:items,id'];
+            $rules['quantity'] = ['required', 'integer', 'min:1', 'max:999'];
         }
 
         $this->validate($rules, [
-            'oldCodes.required' => 'Tambahkan minimal satu barcode lama.',
-            'oldCodes.min' => 'Tambahkan minimal satu barcode lama.',
+            'selectedIds.required' => 'Tambahkan minimal satu barcode lama.',
         ], [
-            'reason' => 'alasan',
-            'instrumentSetId' => 'set alat',
+            'instrument_set_id' => 'set alat baru',
+            'item_id' => 'alat baru',
         ]);
 
+        $photoPath = $this->photo
+            ? $this->photo->store('assembled-sets', 'public')
+            : null;
+
         try {
-            $new = $this->mode === self::MODE_ASSEMBLE
-                ? $service->assembleSet($this->oldCodes, (int) $this->instrumentSetId, auth()->user(), $this->reason)
-                : $service->reprint($this->oldCodes[0], auth()->user(), $this->reason);
-        } catch (InvalidTransitionException $e) {
-            $this->addError('oldCodes', $e->getMessage());
+            $new = $service->replace(
+                oldBatchIds: $this->selectedIds,
+                staff: auth()->user(),
+                newType: BatchType::from($this->newType),
+                instrumentSetId: $this->instrument_set_id ? (int) $this->instrument_set_id : null,
+                itemId: $this->item_id ? (int) $this->item_id : null,
+                quantity: $this->quantity,
+                reason: $this->reason ?: null,
+                photoPath: $photoPath,
+            );
+        } catch (InvalidArgumentException $e) {
+            if ($photoPath) {
+                Storage::disk('public')->delete($photoPath);
+            }
+
+            $this->addError('selectedIds', $e->getMessage());
 
             return;
         }
 
-        $this->newCode = $new->public_code;
-        $this->oldCodes = [];
-        $this->reason = '';
-        $this->instrumentSetId = '';
+        $this->reset(['selectedIds', 'instrument_set_id', 'item_id', 'quantity', 'reason', 'photo']);
+        $this->quantity = 1;
+
+        session()->flash('status', "Barcode baru {$new->public_code} dibuat. Jangan lupa cetak dan tempel labelnya.");
+
+        $this->redirectRoute('cssd.labels', ['q' => $new->public_code], navigate: true);
+    }
+
+    private function flash(string $type, string $message): void
+    {
+        $this->feedbackType = $type;
+        $this->feedback = $message;
+        $this->dispatch('toast', type: $type, message: $message);
     }
 
     public function render()
     {
         return view('livewire.cssd.barcode-replacement', [
-            'batches' => $this->oldCodes === []
-                ? collect()
-                : ItemBatch::query()
-                    ->with(['instrumentSet', 'item', 'originUnit'])
-                    ->whereIn('public_code', $this->oldCodes)
-                    ->get()
-                    ->sortBy(fn (ItemBatch $b) => array_search($b->public_code, $this->oldCodes, true))
-                    ->values(),
+            'selected' => ItemBatch::whereIn('id', $this->selectedIds)
+                ->with(['instrumentSet', 'item', 'originUnit'])
+                ->get(),
             'setOptions' => InstrumentSet::active()->orderBy('name')->get(['id', 'code', 'name']),
-            'modes' => [self::MODE_REPRINT => 'Cetak Ulang Label', self::MODE_ASSEMBLE => 'Rakit Jadi Set'],
+            'itemOptions' => Item::active()->orderBy('code')->get(['id', 'code', 'name']),
         ]);
     }
 }

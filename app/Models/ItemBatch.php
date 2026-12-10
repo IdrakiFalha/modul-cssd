@@ -5,27 +5,28 @@ namespace App\Models;
 use App\Enums\BatchType;
 use App\Enums\ItemBatchStatus;
 use App\Enums\SterilizationMethod;
+use App\Enums\ZoneBucket;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
     'public_code', 'batch_type', 'instrument_set_id', 'item_id', 'quantity',
-    'status', 'status_changed_at', 'sterilization_method', 'assembled_photo_path',
+    'status', 'status_changed_at', 'sterilization_method', 'sterilization_expired_at', 'assembled_photo_path',
     'origin_unit_id', 'current_delivery_order_id', 'delivery_order_line_id',
 ])]
 class ItemBatch extends Model
 {
-    public const STATUS_RETURNED_DIRTY = 'returned_dirty';
-
     protected function casts(): array
     {
         return [
             'batch_type' => BatchType::class,
+            'status' => ItemBatchStatus::class,
             'sterilization_method' => SterilizationMethod::class,
+            'sterilization_expired_at' => 'datetime',
             'status_changed_at' => 'datetime',
         ];
     }
@@ -57,26 +58,41 @@ class ItemBatch extends Model
 
     public function events(): HasMany
     {
-        return $this->hasMany(ItemBatchEvent::class)
-            ->orderBy('occurred_at')
-            ->orderBy('id');
+        return $this->hasMany(ItemBatchEvent::class)->orderBy('occurred_at')->orderBy('id');
     }
 
-    public function supersessionsAsOld(): HasMany
+    /** Riwayat checklist QC per tahap — dokumentasi tambahan, lihat BatchQcStage. */
+    public function stageChecks(): HasMany
     {
-        return $this->hasMany(ItemBatchSupersession::class, 'old_item_batch_id');
+        return $this->hasMany(ItemBatchStageCheck::class)->orderBy('recorded_at')->orderBy('id');
     }
 
-    public function supersessionsAsNew(): HasMany
+    /** Tanda dipakai/belum per alat anggota set — dipakai unit di halaman Buat Order. */
+    public function usageMarks(): HasMany
+    {
+        return $this->hasMany(ItemBatchUsageMark::class);
+    }
+
+    public function pickups()
+    {
+        return $this->belongsToMany(Pickup::class, 'pickup_items')->withTimestamps();
+    }
+
+    /** Tautan ke barcode penerus (jika batch ini sudah diganti). */
+    public function supersededBy(): HasOne
+    {
+        return $this->hasOne(ItemBatchSupersession::class, 'old_item_batch_id');
+    }
+
+    /** Barcode-barcode lama yang digantikan oleh batch ini. */
+    public function supersedes(): HasMany
     {
         return $this->hasMany(ItemBatchSupersession::class, 'new_item_batch_id');
     }
 
-    public function pickups(): BelongsToMany
+    public function zone(): ZoneBucket
     {
-        return $this->belongsToMany(Pickup::class, 'item_batch_pickup')
-            ->withTimestamps()
-            ->latest('dispatched_at');
+        return $this->status->zone();
     }
 
     public function displayName(): string
@@ -93,20 +109,9 @@ class ItemBatch extends Model
             : $this->quantity.' pcs';
     }
 
-    public function statusEnum(): ItemBatchStatus
-    {
-        return ItemBatchStatus::from($this->status);
-    }
-
-    public function statusLabel(): string
-    {
-        return ItemBatchStatus::tryFrom((string) $this->status)?->label()
-            ?? ucfirst(str_replace('_', ' ', (string) $this->status));
-    }
-
     /**
-     * Menelusuri seluruh rantai penggantian barcode ke belakang untuk audit
-     * riwayat satu alat fisik lintas beberapa penggantian label.
+     * Menelusuri seluruh rantai penggantian barcode ke belakang — dipakai saat
+     * audit untuk melihat riwayat satu alat fisik lintas beberapa siklus.
      *
      * @return \Illuminate\Support\Collection<int, self>
      */
@@ -114,18 +119,15 @@ class ItemBatch extends Model
     {
         $chain = collect([$this]);
         $current = $this;
-        $visited = [$this->id => true];
 
+        // Batas 50 untuk berjaga-jaga dari data melingkar akibat koreksi manual.
         for ($i = 0; $i < 50; $i++) {
-            $previous = self::query()
-                ->whereHas('supersessionsAsOld', fn (Builder $q) => $q->where('new_item_batch_id', $current->id))
-                ->first();
+            $previous = self::whereHas('supersededBy', fn ($q) => $q->where('new_item_batch_id', $current->id))->first();
 
-            if (! $previous || isset($visited[$previous->id])) {
+            if (! $previous) {
                 break;
             }
 
-            $visited[$previous->id] = true;
             $chain->prepend($previous);
             $current = $previous;
         }
@@ -135,7 +137,17 @@ class ItemBatch extends Model
 
     public function scopeActive(Builder $query): void
     {
-        $query->whereNotIn('status', ['superseded', 'lost', 'retired']);
+        $query->whereIn('status', collect(ItemBatchStatus::cases())
+            ->filter(fn (ItemBatchStatus $s) => $s->isActive())
+            ->map(fn (ItemBatchStatus $s) => $s->value)
+            ->all());
+    }
+
+    public function scopeInZone(Builder $query, ZoneBucket $zone): void
+    {
+        $query->whereIn('status', collect($zone->statuses())
+            ->map(fn (ItemBatchStatus $s) => $s->value)
+            ->all());
     }
 
     public function scopeForUnit(Builder $query, int $unitId): void

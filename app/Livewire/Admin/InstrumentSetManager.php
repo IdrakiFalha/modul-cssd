@@ -37,12 +37,6 @@ class InstrumentSetManager extends Component
         $this->resetPage();
     }
 
-    public function resetFilters(): void
-    {
-        $this->search = '';
-        $this->resetPage();
-    }
-
     public function create(): void
     {
         $this->resetForm();
