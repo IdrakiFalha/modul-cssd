@@ -26,7 +26,8 @@
         @include('partials.navbar')
     @endauth
 
-    <main class="min-w-0 px-4 py-6 sm:px-6 lg:px-8 print:max-w-none print:p-0">
+    <main class="min-w-0 flex-1 px-3 py-6 sm:px-6 lg:px-8 print:max-w-none print:p-0">
+        <div class="mx-auto w-full max-w-content">
         @if (session('status'))
             {{-- x-init dispatch bikin pesan yang sama juga muncul sebagai pop-up
                  mengambang di atas layar (lihat x-toast-stack), bukan cuma banner
@@ -40,6 +41,17 @@
         @endif
 
         {{ $slot }}
+
+        @auth
+            <footer class="glass mt-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/60 px-5 py-4 shadow-card print:hidden">
+                <div class="flex items-center gap-3">
+                    <img src="{{ asset('images/kemenkes-logo.png') }}" alt="" class="h-7 w-auto shrink-0">
+                    <span class="text-caption text-slate-600">SIM Alat CSSD · Instalasi Sterilisasi Sentral</span>
+                </div>
+                <span class="text-caption text-slate-600">RS Kemenkes Surabaya</span>
+            </footer>
+        @endauth
+        </div>
     </main>
 </div>
 

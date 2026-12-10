@@ -164,6 +164,11 @@
     margin: var(--spacing-shell-gap);
 }
 
+/* Tinggi panel sidebar mengambang: setinggi layar dikurangi jarak atas & bawah. */
+@utility h-shell {
+    height: calc(100dvh - 2 * var(--spacing-shell-gap));
+}
+
 /* Utility bersama supaya form & tabel konsisten di seluruh modul. */
 @layer components {
     .card {

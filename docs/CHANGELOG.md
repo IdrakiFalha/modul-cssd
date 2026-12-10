@@ -51,3 +51,27 @@ Detail alur ada di [`docs/ALUR_SISTEM.md`](ALUR_SISTEM.md).
 - `layouts/app` & `layouts/guest`: latar `bg-ambient`.
 
 **Kontras `bg-hero`** (dihitung untuk teks putih): latar `teal-900` → `teal-700`. Glow `emerald-700` α0,45 di titik terkuat ±4,9:1, glow `sky-700` α0,55 ±7,3:1. Shade 200/300 tidak dipakai karena akan menurunkan kontras di bawah 4,5:1.
+
+---
+
+## Fase 7 — Sidebar kaca mengambang, layout, footer
+
+**Tujuan:** kerangka halaman mengikuti gaya kaca. Isi menu, urutan, dan hak akses per peran tidak berubah
+(array `$nav` di `partials/navbar.blade.php` tetap sama).
+
+**Yang berubah**
+
+- **Desktop (≥768px):** sidebar menjadi panel kaca mengambang (`sticky top-3`, tinggi layar − 24px,
+  `rounded-2xl`, `glass`, `shadow-card`). Item menu tinggi 44px, `rounded-xl`.
+  - Item aktif: latar `teal-50`, teks `teal-800`, huruf tebal, garis di kiri, dan `aria-current="page"`.
+    Aktif tidak dibedakan dengan warna saja.
+  - Judul grup menu `slate-500`. `slate-400` sebelumnya hanya ±2,6:1 di atas putih.
+- **HP (<768px):** sidebar geser + tombol ☰ diganti **kartu kaca di atas** berisi logo, notifikasi, Keluar,
+  dan menu yang digeser horizontal. Item aktif otomatis digeser ke tengah.
+- **Konten** dibatasi lebar maksimum 1200px dan selalu di tengah, dengan jarak samping 12px di HP.
+- **Footer** kaca `rounded-2xl` di dalam lebar konten (logo + nama sistem).
+- `x-page-header`: tombol aksi boleh turun baris. Sebelumnya bertumpuk di layar 390–768px.
+- Utility baru di file token: `h-shell`.
+
+**Dicek di** 390px, 768px, dan 1280px (Dashboard CSSD, Buat Order, Pendataan Alat di Unit): tidak ada scroll
+horizontal. Test halaman (`RouteSmokeTest`, `PageRenderTest`, `SeededSmokeTest`, `RoleAccessTest`) lulus.
