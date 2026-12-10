@@ -17,9 +17,12 @@
             </div>
 
             @if (isset($actions))
-                <div class="flex flex-wrap items-center gap-2">{{ $actions }}</div>
+                <div data-tour="header-actions" class="flex flex-wrap items-center gap-2">{{ $actions }}</div>
             @endif
         </div>
+
+        {{-- Panel panduan di dalam hero, supaya kartu statistik tetap bisa menimpa bawah hero. --}}
+        <x-page-guide class="relative mb-0 mt-6" />
     </div>
 @else
     <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
@@ -31,7 +34,9 @@
         </div>
 
         @if (isset($actions))
-            <div class="flex flex-wrap items-center gap-2">{{ $actions }}</div>
+            <div data-tour="header-actions" class="flex flex-wrap items-center gap-2">{{ $actions }}</div>
         @endif
     </div>
+
+    <x-page-guide />
 @endif

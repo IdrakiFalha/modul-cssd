@@ -102,3 +102,36 @@ horizontal. Test halaman (`RouteSmokeTest`, `PageRenderTest`, `SeededSmokeTest`,
 
 **Dicek di** 390/768/1280px: Dashboard Admin/CSSD/Unit, Order Masuk, Distribusi, Siklus Mesin, Order Saya,
 Penerimaan, Telusur Alat, Panduan, Login. Tidak ada scroll horizontal. Test login & halaman lulus.
+
+## Fase 9 — Panel panduan per halaman
+
+**Tujuan:** pengguna baru paham fungsi halaman dan urutan kerjanya tanpa membuka menu Panduan Penggunaan.
+
+**Yang berubah**
+
+- Panel **"Panduan: <nama halaman>"** tampil di bawah judul setiap halaman yang punya entri (25 halaman:
+  admin, CSSD, unit, detail paket, notifikasi). Isinya:
+  - **Halaman ini untuk apa**: satu paragraf.
+  - **Langkah**: bernomor, dengan nama tombol **persis** seperti di layar (dicek dengan grep ke view).
+  - **Perlu diketahui**: tips dan peringatan.
+  - Tautan **Berikutnya: …** ke halaman lanjutan dalam alur.
+- Desktop 2 kolom, HP 1 kolom. Di dashboard, panel ada **di dalam hero**, supaya kartu statistik tetap bisa
+  menimpa bawah hero.
+- **Terbuka saat kunjungan pertama**, lalu buka/tutup diingat per halaman di `localStorage`
+  (kunci `cssd-panduan:<route>`, dibungkus try/catch bila storage diblokir).
+- Panel diberi `wire:ignore`: halaman yang memakai `wire:poll` tidak menutup kembali panel yang sedang dibuka.
+- Teks panduan boleh memakai `**tebal**`. Selain itu semua teks di-escape (`PageGuides::format`).
+
+**Data terpisah dari logika**
+
+| File | Isi |
+|---|---|
+| `resources/guides/panduan-halaman.php` | Teks panel per nama route. Edit teks cukup di sini |
+| `app/Support/PageGuides.php` | Pembaca data + format tebal |
+| `resources/views/components/page-guide.blade.php` | Tampilan panel (dipanggil otomatis oleh `x-page-header`) |
+
+**Test:** `PageGuidePanelTest` memastikan setiap kunci data adalah route yang ada, tautan "Berikutnya" valid,
+halaman utama tiap peran menampilkan panelnya, dan HTML di teks tetap di-escape.
+
+**Dicek di** 390/768/1280px: Dashboard CSSD/Unit/Admin, Order Masuk, Stasiun Scan, Siklus Mesin, Buat Order,
+Pendataan Alat, Telusur Alat. Tidak ada scroll horizontal.
