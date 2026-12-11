@@ -13,7 +13,7 @@
         </td>
     </tr>
 @else
-    <div class="rounded-lg border border-dashed border-border-control bg-surface-subtle px-4 py-10 text-center">
+    <div class="rounded-xl border border-border-hairline bg-surface-card px-5 py-8 text-center">
         <div class="text-sm font-medium text-ink-primary">{{ $title }}</div>
         @if ($description)
             <p class="mx-auto mt-1 max-w-md text-sm text-ink-secondary">{{ $description }}</p>

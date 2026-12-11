@@ -11,13 +11,20 @@
             <div class="w-full sm:max-w-xs">
                 <label for="set-search" class="sr-only">Cari nama atau kode set</label>
                 <input id="set-search" wire:model.live.debounce.300ms="search" type="search"
-                       placeholder="Cari nama atau kode set"
+                       autocomplete="off"
+                       placeholder="Cari nama atau kode set…"
                        class="field-input">
             </div>
-            <span wire:loading wire:target="search,resetFilters" class="text-xs text-ink-muted" role="status">Memuat daftar set...</span>
+            <span wire:loading wire:target="search,resetFilters" class="text-xs text-ink-muted" role="status">Memuat daftar set…</span>
         </div>
 
-        <div class="overflow-x-auto transition-opacity duration-150" wire:loading.class="opacity-60" wire:target="search,resetFilters,toggleActive">
+        <div wire:loading wire:target="search,resetFilters,gotoPage,previousPage,nextPage">
+            <x-table-skeleton :rows="4" :cols="6" />
+        </div>
+
+        <div class="overflow-x-auto transition-opacity duration-150"
+             wire:loading.remove wire:target="search,resetFilters,gotoPage,previousPage,nextPage"
+             wire:loading.class="opacity-60" wire:target="toggleActive">
             <table class="table-base">
                 <thead>
                     <tr>

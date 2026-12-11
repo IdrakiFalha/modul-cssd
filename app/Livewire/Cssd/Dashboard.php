@@ -59,6 +59,18 @@ class Dashboard extends Component
             ->limit(8)
             ->get();
 
+        $stationWaitingCounts = [];
+
+        foreach (ScanStation::cases() as $station) {
+            $waiting = 0;
+
+            foreach ($station->expectedFromStatuses() as $expected) {
+                $waiting += (int) ($statusCounts[$expected->value] ?? 0);
+            }
+
+            $stationWaitingCounts[$station->value] = $waiting;
+        }
+
         return view('livewire.cssd.dashboard', [
             'awaitingIntakeCount' => DeliveryOrder::awaitingIntake()->count(),
             'dirtyCount' => $dirtyCount,
@@ -69,6 +81,7 @@ class Dashboard extends Component
             'stations' => ScanStation::cases(),
             'dirtyStations' => ScanStation::dirtyZoneStations(),
             'cleanStations' => ScanStation::cleanAndSterileStations(),
+            'stationWaitingCounts' => $stationWaitingCounts,
             'awaitingOrders' => $awaitingOrders,
             'recentEvents' => $recentEvents,
         ]);

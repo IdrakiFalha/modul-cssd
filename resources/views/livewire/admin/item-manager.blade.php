@@ -11,7 +11,8 @@
             <div class="w-full sm:max-w-xs">
                 <label for="item-search" class="sr-only">Cari nama, kode, atau kategori alat</label>
                 <input id="item-search" wire:model.live.debounce.300ms="search" type="search"
-                       placeholder="Cari nama, kode, atau kategori"
+                       autocomplete="off"
+                       placeholder="Cari nama, kode, atau kategori…"
                        class="field-input">
             </div>
 
@@ -25,10 +26,16 @@
                 </select>
             </div>
 
-            <span wire:loading wire:target="search,filterSensitivity,resetFilters" class="text-xs text-ink-muted" role="status">Memuat katalog alat...</span>
+            <span wire:loading wire:target="search,filterSensitivity,resetFilters" class="text-xs text-ink-muted" role="status">Memuat katalog alat…</span>
         </div>
 
-        <div class="overflow-x-auto transition-opacity duration-150" wire:loading.class="opacity-60" wire:target="search,filterSensitivity,resetFilters,toggleActive">
+        <div wire:loading wire:target="search,filterSensitivity,resetFilters,gotoPage,previousPage,nextPage">
+            <x-table-skeleton :rows="6" :cols="6" />
+        </div>
+
+        <div class="overflow-x-auto transition-opacity duration-150"
+             wire:loading.remove wire:target="search,filterSensitivity,resetFilters,gotoPage,previousPage,nextPage"
+             wire:loading.class="opacity-60" wire:target="toggleActive">
             <table class="table-base">
                 <thead>
                     <tr>

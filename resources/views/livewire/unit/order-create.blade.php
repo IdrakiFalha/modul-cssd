@@ -50,7 +50,7 @@
         <aside class="card h-fit p-5">
             <h2 class="text-sm font-semibold text-ink-primary">Ketentuan pengiriman ke CSSD</h2>
             <p class="mt-2 text-sm text-ink-secondary">
-                Nomor order dibuat otomatis (format <span class="font-mono text-xs text-ink-primary">DO-YYYYMMDD-0001</span>) begitu formulir dikirim.
+                Nomor order dibuat otomatis (format <span class="whitespace-nowrap font-mono text-xs text-ink-primary">DO-YYYYMMDD-0001</span>) begitu formulir dikirim.
             </p>
             <p class="mt-2.5 text-sm text-ink-secondary">
                 Unit cukup mencatat pengantar dan jumlah wadah. Pendataan rinci tiap set atau alat dilakukan oleh petugas CSSD saat box diterima secara fisik, lalu hasilnya langsung muncul di halaman detail order Anda.

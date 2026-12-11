@@ -16,9 +16,9 @@
         </div>
     @endif
 
-    <div class="grid gap-5 lg:grid-cols-5">
-        <div class="space-y-5 lg:col-span-3">
-            <div class="card p-5">
+    <div class="grid items-start gap-5 lg:grid-cols-5">
+        <div class="card divide-y divide-border-hairline lg:col-span-3">
+            <div class="p-5">
                 <div class="mb-4 flex flex-wrap gap-2" role="group" aria-label="Pilih mode ganti barcode">
                     @foreach ($modes as $value => $label)
                         <button type="button"
@@ -73,7 +73,7 @@
                 @error('oldCodes') <p class="field-error" role="alert">{{ $message }}</p> @enderror
             </div>
 
-            <form wire:submit="save" class="card space-y-4 p-5">
+            <form wire:submit="save" class="space-y-4 p-5">
                 @if ($mode === 'assemble')
                     <div>
                         <label class="field-label" for="set-id">Dirakit Menjadi Set</label>

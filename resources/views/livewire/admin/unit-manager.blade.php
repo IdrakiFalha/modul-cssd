@@ -10,13 +10,20 @@
             <div class="w-full sm:max-w-xs">
                 <label for="unit-search" class="sr-only">Cari nama atau kode unit</label>
                 <input id="unit-search" wire:model.live.debounce.300ms="search" type="search"
-                       placeholder="Cari nama atau kode unit"
+                       autocomplete="off"
+                       placeholder="Cari nama atau kode unit…"
                        class="field-input">
             </div>
-            <span wire:loading wire:target="search,resetFilters" class="text-xs text-ink-muted" role="status">Memuat daftar unit...</span>
+            <span wire:loading wire:target="search,resetFilters" class="text-xs text-ink-muted" role="status">Memuat daftar unit…</span>
         </div>
 
-        <div class="overflow-x-auto transition-opacity duration-150" wire:loading.class="opacity-60" wire:target="search,resetFilters,toggleActive">
+        <div wire:loading wire:target="search,resetFilters,gotoPage,previousPage,nextPage">
+            <x-table-skeleton :rows="5" :cols="5" />
+        </div>
+
+        <div class="overflow-x-auto transition-opacity duration-150"
+             wire:loading.remove wire:target="search,resetFilters,gotoPage,previousPage,nextPage"
+             wire:loading.class="opacity-60" wire:target="toggleActive">
             <table class="table-base">
                 <thead>
                     <tr>

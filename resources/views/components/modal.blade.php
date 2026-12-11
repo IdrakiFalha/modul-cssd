@@ -34,22 +34,22 @@
          }"
          @keydown.escape.window="$dispatch('close-modal')"
          @keydown.tab="handleTab($event)"
-         class="fixed inset-0 z-50 overflow-y-auto"
+         class="fixed inset-0 z-50 overflow-y-auto overscroll-contain"
          role="dialog"
          aria-modal="true"
          aria-labelledby="{{ $titleId }}">
-        <div class="fixed inset-0 bg-slate-900/50" wire:click="$dispatch('close-modal')" aria-hidden="true"></div>
+        <div class="modal-backdrop-enter fixed inset-0 bg-[#001d3d]/50 backdrop-blur-[2px]" wire:click="$dispatch('close-modal')" aria-hidden="true"></div>
 
         <div class="flex min-h-full items-center justify-center p-4">
             <div x-ref="panel" tabindex="-1"
-                 class="relative w-full {{ $maxWidth }} rounded-2xl border border-border-hairline bg-surface-card shadow-lg focus:outline-none">
+                 class="modal-panel-enter relative w-full {{ $maxWidth }} rounded-2xl border border-border-hairline bg-surface-card shadow-2xl shadow-[#002855]/30 focus:outline-none">
                 <div class="flex items-center justify-between gap-3 border-b border-border-hairline px-5 py-4">
                     <h2 id="{{ $titleId }}" class="text-base font-semibold text-ink-primary">{{ $title }}</h2>
                     <button type="button"
                             wire:click="$dispatch('close-modal')"
                             aria-label="Tutup dialog"
-                            class="btn-icon -mr-2">
-                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            class="btn-icon group -mr-2">
+                        <svg class="h-5 w-5 transition-transform duration-200 ease-[var(--ease-ui)] group-hover:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M6 18L18 6M6 6l12 12"/>
                         </svg>
                     </button>

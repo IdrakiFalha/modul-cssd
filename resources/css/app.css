@@ -10,34 +10,348 @@
         'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
     --font-mono: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', SFMono-Regular, Menlo, Consolas, monospace;
 
-    --color-surface-page: #f6f8f8;
-    --color-surface-card: #ffffff;
-    --color-surface-subtle: #f1f5f4;
-    --color-border-hairline: #dde4e3;
-    --color-border-control: #859493;
-    --color-ink-primary: #0f1f21;
-    --color-ink-secondary: #3b4f52;
-    --color-ink-muted: #536568;
-    --color-brand: #0f6a63;
-    --color-brand-hover: #0b5550;
-    --color-brand-active: #094440;
-    --color-brand-tint: #e8f4f2;
-    --color-brand-ink: #0a4d48;
+    /* Palet biru-teal RS Kemenkes Surabaya (referensi struktur ink & shadow-blue Stripe DESIGN.md) */
+    --color-surface-page: #00529c;
+    --color-surface-card: #edf5fc;
+    --color-surface-subtle: #e1eef8;
+    --color-border-hairline: #c3daec;
+    --color-border-control: #83a8c4;
+    --color-ink-primary: #0d253d;
+    --color-ink-secondary: #273951;
+    --color-ink-muted: #425c76;
+    --color-brand: #0a6c82;
+    --color-brand-hover: #085668;
+    --color-brand-active: #064554;
+    --color-brand-tint: #d5ecf4;
+    --color-brand-ink: #064857;
 
     --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+    color-scheme: light;
+    --livewire-progress-bar-color: #00c2b8;
 }
 
 [x-cloak] {
     display: none !important;
 }
 
+@keyframes cssd-shimmer {
+    0% {
+        transform: translateX(-100%);
+    }
+    100% {
+        transform: translateX(100%);
+    }
+}
+
+@keyframes cssd-page-enter {
+    0% {
+        opacity: 0;
+        transform: translate3d(0, 6px, 0);
+    }
+    100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+@keyframes cssd-modal-backdrop {
+    0% {
+        opacity: 0;
+    }
+    100% {
+        opacity: 1;
+    }
+}
+
+@keyframes cssd-modal-panel {
+    0% {
+        opacity: 0;
+        transform: translate3d(0, 10px, 0) scale(0.96);
+    }
+    100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+}
+
+@keyframes cssd-feedback-pop {
+    0% {
+        opacity: 0;
+        transform: translate3d(0, 6px, 0) scale(0.985);
+    }
+    100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+}
+
+@keyframes cssd-feedback-shake {
+    0% {
+        opacity: 0;
+        transform: translate3d(0, 0, 0);
+    }
+    20% {
+        opacity: 1;
+        transform: translate3d(-5px, 0, 0);
+    }
+    40% {
+        transform: translate3d(4px, 0, 0);
+    }
+    60% {
+        transform: translate3d(-3px, 0, 0);
+    }
+    80% {
+        transform: translate3d(2px, 0, 0);
+    }
+    100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+@keyframes cssd-check-draw {
+    0% {
+        stroke-dashoffset: 28;
+    }
+    100% {
+        stroke-dashoffset: 0;
+    }
+}
+
+@keyframes cssd-bell-ring {
+    0% {
+        transform: rotate(0deg);
+    }
+    20% {
+        transform: rotate(12deg);
+    }
+    40% {
+        transform: rotate(-10deg);
+    }
+    60% {
+        transform: rotate(6deg);
+    }
+    80% {
+        transform: rotate(-4deg);
+    }
+    100% {
+        transform: rotate(0deg);
+    }
+}
+
+@keyframes cssd-checkbox-pop {
+    0% {
+        transform: scale(0.86);
+    }
+    60% {
+        transform: scale(1.08);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+@keyframes cssd-bg-drift {
+    0% {
+        transform: scale(1.05) translate3d(0%, 0%, 0);
+    }
+    50% {
+        transform: scale(1.095) translate3d(-2.2%, -1.2%, 0);
+    }
+    100% {
+        transform: scale(1.06) translate3d(1.6%, -0.6%, 0);
+    }
+}
+
+@keyframes cssd-bg-drift-subtle {
+    0% {
+        transform: scale(1.03) translate3d(0%, 0%, 0);
+    }
+    100% {
+        transform: scale(1.06) translate3d(-1.2%, -0.6%, 0);
+    }
+}
+
+@keyframes cssd-wave-flow {
+    0% {
+        transform: translate3d(0, 0, 0);
+    }
+    100% {
+        transform: translate3d(-50%, 0, 0);
+    }
+}
+
+@keyframes cssd-silk-float {
+    0% {
+        transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    100% {
+        transform: translate3d(-44px, 24px, 0) rotate(2.4deg);
+    }
+}
+
+@keyframes cssd-silk-alt {
+    0% {
+        transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    100% {
+        transform: translate3d(38px, -22px, 0) rotate(-2deg);
+    }
+}
+
+@keyframes cssd-mote-rise {
+    0% {
+        transform: translate3d(0, 24px, 0) scale(0.7);
+        opacity: 0;
+    }
+    18% {
+        opacity: 0.95;
+    }
+    82% {
+        opacity: 0.85;
+    }
+    100% {
+        transform: translate3d(28px, -55vh, 0) scale(1.15);
+        opacity: 0;
+    }
+}
+
+@keyframes cssd-sheen-glide {
+    0% {
+        transform: translate3d(-16%, -6%, 0) scale(1);
+        opacity: 0.55;
+    }
+    50% {
+        transform: translate3d(16%, 6%, 0) scale(1.12);
+        opacity: 1;
+    }
+    100% {
+        transform: translate3d(-10%, 3%, 0) scale(1.04);
+        opacity: 0.65;
+    }
+}
+
+.page-enter {
+    animation: cssd-page-enter 260ms var(--ease-ui) both;
+}
+
+.modal-backdrop-enter {
+    animation: cssd-modal-backdrop 160ms ease-out both;
+}
+
+.modal-panel-enter {
+    animation: cssd-modal-panel 210ms var(--ease-ui) both;
+}
+
+.feedback-pop {
+    animation: cssd-feedback-pop 220ms var(--ease-ui) both;
+}
+
+.feedback-shake {
+    animation: cssd-feedback-shake 340ms var(--ease-ui) both;
+}
+
+.check-draw {
+    stroke-dasharray: 28;
+    stroke-dashoffset: 0;
+    animation: cssd-check-draw 380ms var(--ease-ui) 60ms both;
+}
+
+.group:hover .bell-ring {
+    transform-origin: 50% 18%;
+    animation: cssd-bell-ring 420ms var(--ease-ui);
+}
+
+.bg-anim-drift {
+    will-change: transform;
+    animation: cssd-bg-drift 16s ease-in-out infinite alternate;
+}
+
+.bg-anim-drift-subtle {
+    will-change: transform;
+    animation: cssd-bg-drift-subtle 18s ease-in-out infinite alternate;
+}
+
+.bg-anim-wave-slow {
+    will-change: transform;
+    animation: cssd-wave-flow 11s linear infinite;
+}
+
+.bg-anim-wave-mid {
+    will-change: transform;
+    animation: cssd-wave-flow 16s linear infinite reverse;
+}
+
+.bg-anim-silk {
+    will-change: transform;
+    animation: cssd-silk-float 10s ease-in-out infinite alternate;
+}
+
+.bg-anim-silk-alt {
+    will-change: transform;
+    animation: cssd-silk-alt 13s ease-in-out infinite alternate;
+}
+
+.bg-anim-mote {
+    will-change: transform, opacity;
+    animation: cssd-mote-rise 12s ease-in-out infinite;
+}
+
+.bg-anim-sheen {
+    will-change: transform, opacity;
+    animation: cssd-sheen-glide 12s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .page-enter,
+    .modal-backdrop-enter,
+    .modal-panel-enter,
+    .feedback-pop,
+    .feedback-shake,
+    .check-draw,
+    .bell-ring,
+    .bg-anim-drift,
+    .bg-anim-drift-subtle,
+    .bg-anim-wave-slow,
+    .bg-anim-wave-mid,
+    .bg-anim-silk,
+    .bg-anim-silk-alt,
+    .bg-anim-mote,
+    .bg-anim-sheen {
+        animation: none !important;
+        transform: none !important;
+    }
+}
+
 @layer base {
     html {
         color: var(--color-ink-primary);
         background-color: var(--color-surface-page);
+        -webkit-tap-highlight-color: rgba(10, 108, 130, 0.14);
     }
 
-    /* Base-layer affordance: Tailwind v4 preflight resets buttons to cursor: default. */
+    @media (pointer: fine) {
+        html {
+            overscroll-behavior: none;
+        }
+    }
+
+    h1,
+    h2,
+    h3 {
+        text-wrap: balance;
+    }
+
+    select,
+    select option {
+        background-color: #ffffff;
+        color: var(--color-ink-primary);
+    }
+
+    /* Base-layer affordance dan pencegahan double-tap delay di perangkat sentuh */
     a[href],
     button,
     summary,
@@ -57,6 +371,11 @@
     input[type='button'],
     input[type='reset'] {
         cursor: pointer;
+        touch-action: manipulation;
+    }
+
+    input[type='checkbox']:checked {
+        animation: cssd-checkbox-pop 200ms var(--ease-ui);
     }
 
     :disabled,
@@ -99,8 +418,48 @@
         top: 0.75rem;
     }
 
+    /* Permukaan kartu kontainer dengan bayangan biru tenang (terinspirasi struktur Stripe DESIGN.md) */
     .card {
-        @apply rounded-xl border border-border-hairline bg-surface-card;
+        @apply rounded-xl border border-border-hairline bg-surface-card
+               shadow-[0_6px_22px_-8px_rgba(0,55,112,0.22),0_1px_2px_rgba(0,55,112,0.08)]
+               transition-[border-color,box-shadow] duration-200 ease-[var(--ease-ui)]
+               hover:border-[#9cc3e0] hover:shadow-[0_12px_28px_-10px_rgba(0,55,112,0.28),0_2px_4px_rgba(0,55,112,0.1)]
+               print:border-slate-300 print:bg-white print:shadow-none;
+    }
+
+    /* Kartu atau tombol kartu interaktif: terangkat 2px saat hover dan membal saat diklik */
+    .card-interactive {
+        @apply transition-[transform,border-color,box-shadow,background-color] duration-200 ease-[var(--ease-ui)]
+               hover:-translate-y-0.5 hover:border-brand hover:shadow-[0_10px_24px_-8px_rgba(0,55,112,0.28)]
+               active:translate-y-0 active:scale-[0.99];
+    }
+
+    /* Skeleton shimmer berbasis GPU transform untuk state loading Livewire */
+    .skeleton-shimmer {
+        position: relative;
+        overflow: hidden;
+        border-radius: 0.375rem;
+        background-color: #d3e6f4;
+    }
+
+    .skeleton-shimmer::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        transform: translateX(-100%);
+        background: linear-gradient(
+            90deg,
+            transparent 0%,
+            rgba(255, 255, 255, 0.72) 50%,
+            transparent 100%
+        );
+        animation: cssd-shimmer 1.35s var(--ease-ui) infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .skeleton-shimmer::after {
+            display: none;
+        }
     }
 
     .field-label {
@@ -108,41 +467,121 @@
     }
 
     .field-input {
-        @apply min-h-11 w-full rounded-lg border border-border-control bg-white px-3 py-2 text-sm text-ink-primary
-               placeholder:text-ink-muted transition-colors duration-150
-               focus:border-brand focus:ring-1 focus:ring-brand
+        @apply min-h-11 w-full rounded-lg border border-border-control bg-white/95 px-3 py-2 text-sm text-ink-primary
+               placeholder:text-ink-muted transition-[border-color,box-shadow,background-color] duration-150 ease-[var(--ease-ui)]
+               focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/25
                disabled:border-border-hairline disabled:bg-surface-subtle disabled:text-ink-muted;
     }
 
     .field-error {
         @apply mt-1.5 text-sm text-red-700;
+        animation: cssd-feedback-pop 160ms var(--ease-ui) both;
     }
 
+    /* Garis bawah tautan yang menggambar halus dari kiri ke kanan saat di-hover */
+    .link-draw {
+        position: relative;
+    }
+
+    .link-draw::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0.45rem;
+        height: 1.5px;
+        background-color: currentColor;
+        transform: scaleX(0);
+        transform-origin: left center;
+        transition: transform 200ms var(--ease-ui);
+    }
+
+    .link-draw:hover::after,
+    .link-draw:focus-visible::after {
+        transform: scaleX(1);
+    }
+
+    /* Indikator garis bawah halus pada menu navigasi desktop */
+    .nav-link-bar::after {
+        content: '';
+        position: absolute;
+        left: 0.75rem;
+        right: 0.75rem;
+        bottom: 0.35rem;
+        height: 2px;
+        border-radius: 9999px;
+        background-color: var(--color-brand);
+        transform: scaleX(0);
+        transform-origin: center;
+        transition: transform 200ms var(--ease-ui);
+    }
+
+    .nav-link-bar:hover::after,
+    .nav-link-bar[aria-current='page']::after {
+        transform: scaleX(1);
+    }
+
+    /* Button animation: angkatan halus saat hover, feedback tekan saat aktif, dan kilau lembut pada tombol utama */
     .btn-primary {
-        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2
-               text-sm font-medium text-white transition-[background-color,transform] duration-150
-               hover:bg-brand-hover active:scale-[0.98] active:bg-brand-active
-               disabled:opacity-60 disabled:active:scale-100;
+        @apply relative inline-flex min-h-11 items-center justify-center gap-2 overflow-hidden rounded-lg
+               bg-brand px-4 py-2 text-sm font-medium text-white
+               shadow-sm shadow-[#003770]/22 ring-1 ring-inset ring-white/15
+               transition-[background-color,transform,box-shadow] duration-150 ease-[var(--ease-ui)]
+               hover:-translate-y-0.5 hover:bg-brand-hover hover:shadow-md hover:shadow-[#003770]/30
+               active:translate-y-0 active:scale-[0.97] active:bg-brand-active
+               disabled:translate-y-0 disabled:opacity-60 disabled:shadow-none disabled:active:scale-100;
+    }
+
+    .btn-primary::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        transform: translateX(-120%) skewX(-20deg);
+        background: linear-gradient(
+            90deg,
+            transparent 0%,
+            rgba(255, 255, 255, 0.22) 50%,
+            transparent 100%
+        );
+        transition: transform 0.55s var(--ease-ui);
+    }
+
+    .btn-primary:hover:not(:disabled)::after {
+        transform: translateX(120%) skewX(-20deg);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .btn-primary::after {
+            display: none;
+        }
     }
 
     .btn-secondary {
         @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border-control
-               bg-white px-4 py-2 text-sm font-medium text-ink-primary transition-[background-color,border-color,transform] duration-150
-               hover:bg-surface-subtle active:scale-[0.98] active:bg-slate-200/70
-               disabled:opacity-60 disabled:active:scale-100;
+               bg-[#f6fbff] px-4 py-2 text-sm font-medium text-ink-primary
+               shadow-xs shadow-[#003770]/10
+               transition-[background-color,border-color,transform,box-shadow] duration-150 ease-[var(--ease-ui)]
+               hover:-translate-y-0.5 hover:border-[#6294b8] hover:bg-white hover:shadow-sm hover:shadow-[#003770]/18
+               active:translate-y-0 active:scale-[0.97] active:bg-surface-subtle
+               disabled:translate-y-0 disabled:opacity-60 disabled:shadow-none disabled:active:scale-100;
     }
 
     .btn-danger {
         @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-red-400
-               bg-white px-3.5 py-2 text-sm font-medium text-red-800 transition-[background-color,border-color,transform] duration-150
-               hover:bg-red-50 active:scale-[0.98] active:bg-red-100
-               disabled:opacity-60 disabled:active:scale-100;
+               bg-[#fff8f8] px-3.5 py-2 text-sm font-medium text-red-800
+               shadow-xs shadow-red-950/10
+               transition-[background-color,border-color,transform,box-shadow] duration-150 ease-[var(--ease-ui)]
+               hover:-translate-y-0.5 hover:border-red-500 hover:bg-red-50 hover:shadow-sm hover:shadow-red-950/15
+               active:translate-y-0 active:scale-[0.97] active:bg-red-100
+               disabled:translate-y-0 disabled:opacity-60 disabled:shadow-none disabled:active:scale-100;
     }
 
     .btn-icon {
         @apply inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-ink-secondary
-               transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-primary
-               active:bg-slate-200/70;
+               transition-[background-color,color,transform] duration-150 ease-[var(--ease-ui)]
+               hover:scale-105 hover:bg-surface-subtle hover:text-ink-primary
+               active:scale-95 active:bg-[#cde1f0];
     }
 
     .stat-num {
@@ -159,7 +598,7 @@
     }
 
     .table-base tbody td {
-        @apply border-b border-border-hairline/70 px-4 py-3 align-middle text-ink-primary;
+        @apply border-b border-border-hairline/75 px-4 py-3 align-middle text-ink-primary;
     }
 
     .table-base tbody tr {
@@ -167,6 +606,6 @@
     }
 
     .table-base tbody tr:hover {
-        @apply bg-surface-subtle/60;
+        @apply bg-white/55;
     }
 }

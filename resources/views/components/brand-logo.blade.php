@@ -17,13 +17,13 @@
 @endphp
 
 @if ($hasLogoFile)
-    <span class="inline-flex shrink-0 items-center overflow-hidden {{ $dimensions['box'] }}">
+    <span class="inline-flex shrink-0 items-center overflow-hidden mix-blend-multiply {{ $dimensions['box'] }}">
         <img src="{{ asset('images/logo-rs-kemenkes-surabaya.jpg') }}"
              alt="Logo Kemenkes RS Surabaya"
              width="{{ $dimensions['w'] }}"
              height="{{ $dimensions['h'] }}"
              @if ($priority) fetchpriority="high" @endif
-             class="h-full w-full object-cover object-center mix-blend-multiply">
+             class="h-full w-full object-cover object-center brightness-[1.03] contrast-[1.03]">
     </span>
 @else
     <span class="inline-flex shrink-0 items-center gap-2">

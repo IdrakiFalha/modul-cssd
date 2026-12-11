@@ -127,9 +127,11 @@
                             </div>
                         </div>
                     @empty
-                        <div class="p-5">
-                            <x-empty-state title="Belum ada jejak scan tercatat"
-                                           description="Batch ini baru didata masuk CSSD dan belum dipindai di stasiun." />
+                        <div class="px-5 py-10 text-center">
+                            <div class="text-sm font-medium text-ink-primary">Belum ada jejak scan tercatat</div>
+                            <p class="mx-auto mt-1 max-w-md text-sm text-ink-secondary">
+                                Batch ini baru didata masuk CSSD dan belum dipindai di stasiun.
+                            </p>
                         </div>
                     @endforelse
                 </div>
@@ -149,9 +151,9 @@
                             <li wire:key="lin-{{ $node->id }}" class="flex items-center gap-2">
                                 <a href="{{ route('batches.show', $node) }}" wire:navigate
                                    @class([
-                                       'inline-flex min-h-11 items-center rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition-colors duration-150',
+                                       'card-interactive inline-flex min-h-11 items-center rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold',
                                        'border-brand bg-brand-tint text-brand-ink' => $isCurrent,
-                                       'border-border-control bg-surface-subtle text-ink-primary hover:border-brand hover:text-brand' => ! $isCurrent,
+                                       'border-border-control bg-[#f6fbff] text-ink-primary hover:bg-white hover:text-brand' => ! $isCurrent,
                                    ])>
                                     {{ $node->public_code }}
                                 </a>

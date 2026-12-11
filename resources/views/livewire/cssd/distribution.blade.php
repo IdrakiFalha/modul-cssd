@@ -1,6 +1,6 @@
 <div>
     <x-page-header title="Distribusi Alat Steril"
-                   subtitle="Pilih batch berstatus Steril (Tersimpan) untuk diambil unit atau diantar CSSD" />
+                   subtitle="Pilih batch berstatus Tersimpan Steril untuk diambil unit atau diantar CSSD" />
 
     @if ($feedbackError)
         <div role="alert" class="mb-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
@@ -8,7 +8,7 @@
         </div>
     @endif
 
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid items-start gap-6 lg:grid-cols-3">
         <div class="space-y-5 lg:col-span-2">
             <div class="card overflow-hidden">
                 <div class="border-b border-border-hairline p-5">
@@ -40,7 +40,11 @@
                     <div wire:loading wire:target="unitId" class="mt-2 text-xs text-ink-muted" role="status">Memuat daftar batch steril...</div>
                 </div>
 
-                <div class="overflow-x-auto transition-opacity duration-150" wire:loading.class="opacity-60" wire:target="unitId">
+                <div wire:loading wire:target="unitId">
+                    <x-table-skeleton :rows="4" :cols="6" />
+                </div>
+
+                <div class="overflow-x-auto" wire:loading.remove wire:target="unitId">
                     <table class="table-base">
                         <thead>
                             <tr>
@@ -82,7 +86,7 @@
                             @empty
                                 <x-empty-state colspan="6"
                                                title="Tidak ada batch steril siap distribusi"
-                                               description="Pilih unit lain atau pastikan batch sudah dipindai di stasiun Penyimpanan Steril." />
+                                               description="Pilih unit lain atau pastikan batch sudah dipindai di stasiun Lolos Cek Steril (Gudang)." />
                             @endforelse
                         </tbody>
                     </table>

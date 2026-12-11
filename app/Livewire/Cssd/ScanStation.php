@@ -109,23 +109,31 @@ class ScanStation extends Component
     {
         $current = Station::tryFrom($this->station);
 
-        $waitingCount = 0;
-        $atStationCount = 0;
+        $statusCounts = ItemBatch::query()
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
 
-        if ($current) {
-            $expectedValues = array_map(
-                fn (ItemBatchStatus $s) => $s->value,
-                $current->expectedFromStatuses(),
-            );
+        $stationWaitingCounts = [];
 
-            $waitingCount = ItemBatch::query()->whereIn('status', $expectedValues)->count();
-            $atStationCount = ItemBatch::query()->where('status', $current->targetStatus()->value)->count();
+        foreach (Station::cases() as $station) {
+            $waiting = 0;
+
+            foreach ($station->expectedFromStatuses() as $expected) {
+                $waiting += (int) ($statusCounts[$expected->value] ?? 0);
+            }
+
+            $stationWaitingCounts[$station->value] = $waiting;
         }
+
+        $waitingCount = $current ? ($stationWaitingCounts[$current->value] ?? 0) : 0;
+        $atStationCount = $current ? (int) ($statusCounts[$current->targetStatus()->value] ?? 0) : 0;
 
         return view('livewire.cssd.scan-station', [
             'stations' => Station::cases(),
             'dirtyStations' => Station::dirtyZoneStations(),
             'cleanStations' => Station::cleanAndSterileStations(),
+            'stationWaitingCounts' => $stationWaitingCounts,
             'current' => $current,
             'waitingCount' => $waitingCount,
             'atStationCount' => $atStationCount,

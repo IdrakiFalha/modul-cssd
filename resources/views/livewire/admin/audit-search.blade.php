@@ -1,5 +1,5 @@
 <div>
-    <x-page-header title="Audit &amp; Koreksi Status Batch"
+    <x-page-header title="Audit & Koreksi Status Batch"
                    subtitle="Telusuri posisi seluruh batch alat medis atau lakukan override status dengan alasan wajib" />
 
     <div class="card overflow-hidden">
@@ -8,7 +8,8 @@
                 <div>
                     <label for="audit-q" class="field-label">Cari Kode / Alat / Order</label>
                     <input id="audit-q" type="search" wire:model.live.debounce.300ms="search"
-                           placeholder="Kode CSSD, nomor DO, atau nama alat"
+                           autocomplete="off" spellcheck="false"
+                           placeholder="Kode CSSD, nomor DO, atau nama alat…"
                            class="field-input">
                 </div>
 
@@ -50,12 +51,16 @@
                     <span></span>
                 @endif
                 <span wire:loading wire:target="search,filterUnitId,filterStatus,onlyOverrides,resetFilters"
-                      class="text-xs text-ink-muted" role="status">Memuat hasil audit...</span>
+                      class="text-xs text-ink-muted" role="status">Memuat hasil audit…</span>
             </div>
         </div>
 
-        <div class="overflow-x-auto transition-opacity duration-150" wire:loading.class="opacity-60"
-             wire:target="search,filterUnitId,filterStatus,onlyOverrides,resetFilters">
+        <div wire:loading wire:target="search,filterUnitId,filterStatus,onlyOverrides,resetFilters,gotoPage,previousPage,nextPage">
+            <x-table-skeleton :rows="6" :cols="7" />
+        </div>
+
+        <div class="overflow-x-auto"
+             wire:loading.remove wire:target="search,filterUnitId,filterStatus,onlyOverrides,resetFilters,gotoPage,previousPage,nextPage">
             <table class="table-base">
                 <thead>
                     <tr>
@@ -72,18 +77,19 @@
                     @forelse ($batches as $batch)
                         @php($status = $batch->statusEnum())
                         <tr wire:key="audit-{{ $batch->id }}">
-                            <td>
+                            <td class="whitespace-nowrap">
                                 <a href="{{ route('batches.show', $batch) }}" wire:navigate
+                                   translate="no"
                                    class="font-mono text-xs font-semibold text-brand hover:underline">
                                     {{ $batch->public_code }}
                                 </a>
                             </td>
                             <td class="font-medium text-ink-primary">
                                 {{ $batch->displayName() }}
-                                <span class="text-xs font-normal text-ink-muted">({{ $batch->displayQuantity() }})</span>
+                                <span class="whitespace-nowrap text-xs font-normal text-ink-muted">({{ $batch->displayQuantity() }})</span>
                             </td>
                             <td>{{ $batch->originUnit->name }}</td>
-                            <td class="font-mono text-xs text-ink-muted">
+                            <td class="whitespace-nowrap font-mono text-xs text-ink-muted">
                                 {{ $batch->currentDeliveryOrder?->order_number ?? '-' }}
                             </td>
                             <td><x-state-pill :state="$status" /></td>
@@ -128,45 +134,50 @@
             <h2 class="text-base font-semibold text-ink-primary">Riwayat override Admin terbaru</h2>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="table-base">
-                <thead>
-                    <tr>
-                        <th>Waktu</th>
-                        <th>Batch</th>
-                        <th>Perubahan</th>
-                        <th>Admin</th>
-                        <th>Alasan wajib</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($overrideLogs as $log)
-                        <tr wire:key="ov-log-{{ $log->id }}">
-                            <td class="whitespace-nowrap font-mono text-xs text-ink-muted">{{ $log->occurred_at?->format('d/m/Y H:i') }}</td>
-                            <td>
-                                <a href="{{ route('batches.show', $log->item_batch_id) }}" wire:navigate
-                                   class="font-mono text-xs font-semibold text-brand hover:underline">
-                                    {{ $log->itemBatch?->public_code }}
-                                </a>
-                            </td>
-                            <td class="text-xs">
-                                <div class="flex flex-wrap items-center gap-1.5">
-                                    <span class="text-ink-muted">{{ $log->from_status?->label() }}</span>
-                                    <span class="text-ink-muted" aria-hidden="true">/</span>
-                                    <x-state-pill :state="$log->to_status" />
-                                </div>
-                            </td>
-                            <td class="text-xs text-ink-secondary">{{ $log->actorName() }}</td>
-                            <td class="text-xs text-ink-primary">{{ $log->note }}</td>
+        @if ($overrideLogs->isEmpty())
+            <div class="px-5 py-10 text-center">
+                <div class="text-sm font-medium text-ink-primary">Belum ada riwayat override Admin</div>
+                <p class="mx-auto mt-1 max-w-md text-sm text-ink-secondary">
+                    Semua koreksi status manual oleh Admin akan tercatat permanen di sini.
+                </p>
+            </div>
+        @else
+            <div class="overflow-x-auto">
+                <table class="table-base">
+                    <thead>
+                        <tr>
+                            <th>Waktu</th>
+                            <th>Batch</th>
+                            <th>Perubahan</th>
+                            <th>Admin</th>
+                            <th>Alasan wajib</th>
                         </tr>
-                    @empty
-                        <x-empty-state colspan="5"
-                                       title="Belum ada riwayat override Admin"
-                                       description="Semua koreksi status manual oleh Admin akan tercatat permanen di tabel ini." />
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+                    </thead>
+                    <tbody>
+                        @foreach ($overrideLogs as $log)
+                            <tr wire:key="ov-log-{{ $log->id }}">
+                                <td class="whitespace-nowrap font-mono text-xs text-ink-muted">{{ $log->occurred_at?->format('d/m/Y H:i') }}</td>
+                                <td class="whitespace-nowrap">
+                                    <a href="{{ route('batches.show', $log->item_batch_id) }}" wire:navigate
+                                       class="font-mono text-xs font-semibold text-brand hover:underline">
+                                        {{ $log->itemBatch?->public_code }}
+                                    </a>
+                                </td>
+                                <td class="whitespace-nowrap text-xs">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-ink-muted">{{ $log->from_status?->label() }}</span>
+                                        <span class="text-ink-muted" aria-hidden="true">/</span>
+                                        <x-state-pill :state="$log->to_status" />
+                                    </div>
+                                </td>
+                                <td class="whitespace-nowrap text-xs text-ink-secondary">{{ $log->actorName() }}</td>
+                                <td class="text-xs text-ink-primary">{{ $log->note }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
     </div>
 
     <x-modal :show="$showOverrideModal" :title="'Override Status: ' . $overrideBatchCode">

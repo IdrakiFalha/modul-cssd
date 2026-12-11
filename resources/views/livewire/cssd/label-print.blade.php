@@ -20,10 +20,11 @@
             <div class="w-full sm:max-w-xs">
                 <label for="label-search" class="sr-only">Cari kode label</label>
                 <input id="label-search" wire:model.live.debounce.300ms="search" type="search"
-                       placeholder="Cari kode label" class="field-input font-mono">
+                       autocomplete="off" spellcheck="false"
+                       placeholder="Cari kode label…" class="field-input font-mono">
             </div>
 
-            <span wire:loading wire:target="orderId,search,resetFilters" class="text-xs text-ink-muted" role="status">Menyiapkan label QR...</span>
+            <span wire:loading wire:target="orderId,search,resetFilters" class="text-xs text-ink-muted" role="status">Menyiapkan label QR…</span>
         </div>
 
         @if ($batches->isEmpty())
@@ -39,7 +40,7 @@
                                description="Pilih order yang sudah didata atau cari kode label tertentu." />
             @endif
         @else
-            <p class="stat-num mb-3 text-sm text-ink-secondary">{{ $batches->count() }} label siap cetak.</p>
+            <p class="stat-num mb-3 text-sm font-medium text-[#E4F2FE] drop-shadow-[0_1px_1px_rgba(0,28,64,0.35)]">{{ $batches->count() }} label siap cetak.</p>
         @endif
     </div>
 
@@ -59,11 +60,24 @@
         </div>
     @endif
 
-    <div class="grid grid-cols-2 gap-3 transition-opacity duration-150 sm:grid-cols-3 lg:grid-cols-4 print:grid-cols-3 print:gap-2"
-         wire:loading.class="opacity-60" wire:target="orderId,search,resetFilters">
+    <div wire:loading wire:target="orderId,search,resetFilters"
+         class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 print:hidden"
+         role="status" aria-label="Menyiapkan label QR...">
+        @for ($i = 0; $i < 8; $i++)
+            <div class="card flex flex-col items-center space-y-2.5 p-4">
+                <div class="skeleton-shimmer h-3 w-28"></div>
+                <div class="skeleton-shimmer h-28 w-28 rounded-lg"></div>
+                <div class="skeleton-shimmer h-4 w-24"></div>
+                <div class="skeleton-shimmer h-3 w-32"></div>
+            </div>
+        @endfor
+    </div>
+
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 print:grid-cols-3 print:gap-2"
+         wire:loading.remove wire:target="orderId,search,resetFilters">
         @foreach ($batches as $batch)
             <div wire:key="label-{{ $batch->id }}"
-                 class="break-inside-avoid rounded-lg border-2 border-slate-900 bg-white p-3 print:rounded-none">
+                 class="card-interactive break-inside-avoid rounded-xl border-2 border-slate-900 bg-white p-3 shadow-sm print:rounded-none print:shadow-none">
                 <div class="mb-1.5 border-b border-slate-300 pb-1 text-center text-[10px] font-medium text-slate-700">
                     RS Kemenkes Surabaya · CSSD
                 </div>
@@ -74,7 +88,7 @@
                     </div>
                 </div>
 
-                <div class="mt-2 text-center font-mono text-sm font-semibold tracking-wider text-slate-900">
+                <div class="mt-2 text-center font-mono text-sm font-semibold tracking-wider text-slate-900" translate="no">
                     {{ $batch->public_code }}
                 </div>
 

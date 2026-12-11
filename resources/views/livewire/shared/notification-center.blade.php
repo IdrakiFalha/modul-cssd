@@ -49,16 +49,18 @@
                 </div>
             </div>
         @empty
-            <div class="p-6">
-                <x-empty-state title="Belum ada notifikasi"
-                               description="Notifikasi terkait pendataan order dan distribusi alat akan muncul di sini." />
+            <div class="px-5 py-10 text-center">
+                <div class="text-sm font-medium text-ink-primary">Belum ada notifikasi</div>
+                <p class="mx-auto mt-1 max-w-md text-sm text-ink-secondary">
+                    Notifikasi terkait pendataan order dan distribusi alat akan muncul di sini.
+                </p>
             </div>
         @endforelse
-    </div>
 
-    @if ($notifications->hasPages())
-        <div class="mt-4">
-            {{ $notifications->links() }}
-        </div>
-    @endif
+        @if ($notifications->hasPages())
+            <div class="p-4">
+                {{ $notifications->links() }}
+            </div>
+        @endif
+    </div>
 </div>

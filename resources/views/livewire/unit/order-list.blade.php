@@ -11,7 +11,8 @@
             <div class="w-full sm:max-w-xs">
                 <label for="unit-order-search" class="sr-only">Cari nomor order atau nama pengantar</label>
                 <input id="unit-order-search" wire:model.live.debounce.300ms="search" type="search"
-                       placeholder="Cari nomor order atau pengantar" class="field-input">
+                       autocomplete="off" spellcheck="false"
+                       placeholder="Cari nomor order atau pengantar…" class="field-input">
             </div>
 
             <div class="w-full sm:max-w-xs">
@@ -25,11 +26,15 @@
             </div>
 
             <span wire:loading wire:target="search,filterStatus,resetFilters"
-                  class="text-xs text-ink-muted" role="status">Memuat daftar order...</span>
+                  class="text-xs text-ink-muted" role="status">Memuat daftar order…</span>
         </div>
 
-        <div class="overflow-x-auto transition-opacity duration-150" wire:loading.class="opacity-60"
-             wire:target="search,filterStatus,resetFilters">
+        <div wire:loading wire:target="search,filterStatus,resetFilters,gotoPage,previousPage,nextPage">
+            <x-table-skeleton :rows="5" :cols="6" />
+        </div>
+
+        <div class="overflow-x-auto"
+             wire:loading.remove wire:target="search,filterStatus,resetFilters,gotoPage,previousPage,nextPage">
             <table class="table-base">
                 <thead>
                     <tr>
@@ -44,7 +49,7 @@
                 <tbody>
                     @forelse ($orders as $order)
                         <tr wire:key="order-{{ $order->id }}">
-                            <td class="font-mono text-xs font-semibold text-ink-primary">{{ $order->order_number }}</td>
+                            <td class="whitespace-nowrap font-mono text-xs font-semibold text-ink-primary" translate="no">{{ $order->order_number }}</td>
                             <td class="whitespace-nowrap font-mono text-xs text-ink-muted">{{ $order->sent_at->format('d/m/Y H:i') }}</td>
                             <td>{{ $order->courier_name }}</td>
                             <td>{{ $order->box_count }}</td>

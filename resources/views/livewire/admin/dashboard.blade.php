@@ -14,7 +14,7 @@
         'unit' => 'Diterima dan sedang dipakai unit',
     ]" />
 
-    <div class="mt-6 grid gap-5 lg:grid-cols-3">
+    <div class="mt-6 grid gap-5 md:grid-cols-2">
         <div class="card p-5">
             <h2 class="text-sm font-semibold text-ink-primary">Operasional aktif</h2>
             <dl class="mt-3 space-y-2.5 text-sm">
@@ -50,78 +50,70 @@
                 </div>
             </dl>
         </div>
-
-        <div class="card flex flex-col justify-between p-5">
-            <div>
-                <h2 class="text-sm font-semibold text-ink-primary">Koreksi &amp; pengelolaan</h2>
-                <p class="mt-1 text-sm text-ink-secondary">
-                    Telusuri jejak batch hilang, lakukan override status beralasan, atau kelola master unit dan katalog alat.
-                </p>
-            </div>
-            <div class="mt-4 flex flex-wrap gap-2">
-                <a href="{{ route('admin.audit') }}" wire:navigate class="btn-secondary">Pencarian Audit</a>
-                <a href="{{ route('admin.items') }}" wire:navigate class="btn-secondary">Katalog Alat</a>
-            </div>
-        </div>
     </div>
 
     <div class="card mt-6 overflow-hidden">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border-hairline px-5 py-4">
             <h2 class="text-base font-semibold text-ink-primary">Aktivitas batch terbaru</h2>
-            <a href="{{ route('admin.audit') }}" wire:navigate class="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">
+            <a href="{{ route('admin.audit') }}" wire:navigate class="link-draw inline-flex min-h-11 items-center text-sm font-medium text-brand">
                 Lihat semua audit
             </a>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="table-base">
-                <thead>
-                    <tr>
-                        <th>Waktu</th>
-                        <th>Kode batch</th>
-                        <th>Alat / set</th>
-                        <th>Perpindahan status</th>
-                        <th>Petugas</th>
-                        <th>Catatan</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($recentEvents as $event)
-                        <tr wire:key="adm-ev-{{ $event->id }}">
-                            <td class="whitespace-nowrap font-mono text-xs text-ink-muted">
-                                {{ $event->occurred_at?->format('d/m H:i:s') }}
-                            </td>
-                            <td>
-                                <a href="{{ route('batches.show', $event->item_batch_id) }}" wire:navigate
-                                   class="font-mono text-xs font-semibold text-brand hover:underline">
-                                    {{ $event->itemBatch?->public_code }}
-                                </a>
-                            </td>
-                            <td class="font-medium text-ink-primary">
-                                {{ $event->itemBatch?->displayName() ?? '-' }}
-                            </td>
-                            <td class="text-xs">
-                                <div class="flex flex-wrap items-center gap-1.5">
-                                    @if ($event->from_status)
-                                        <span class="text-ink-muted">{{ $event->from_status->label() }}</span>
-                                        <span class="text-ink-muted" aria-hidden="true">/</span>
-                                    @endif
-                                    <x-state-pill :state="$event->to_status" />
-                                    @if ($event->is_admin_override)
-                                        <span class="rounded-md bg-red-50 px-2 py-0.5 text-xs font-medium text-red-800 ring-1 ring-inset ring-red-300">Override</span>
-                                    @endif
-                                </div>
-                            </td>
-                            <td class="text-xs text-ink-secondary">{{ $event->actorName() }}</td>
-                            <td class="text-xs text-ink-muted">{{ $event->note ?: ($event->stationLabel() ?: '-') }}</td>
+        @if ($recentEvents->isEmpty())
+            <div class="px-5 py-10 text-center">
+                <div class="text-sm font-medium text-ink-primary">Belum ada aktivitas batch tercatat</div>
+                <p class="mx-auto mt-1 max-w-md text-sm text-ink-secondary">
+                    Aktivitas pemindaian stasiun dan koreksi status akan muncul otomatis di sini.
+                </p>
+            </div>
+        @else
+            <div class="overflow-x-auto">
+                <table class="table-base">
+                    <thead>
+                        <tr>
+                            <th>Waktu</th>
+                            <th>Kode batch</th>
+                            <th>Alat / set</th>
+                            <th>Perpindahan status</th>
+                            <th>Petugas</th>
+                            <th>Catatan</th>
                         </tr>
-                    @empty
-                        <x-empty-state colspan="6"
-                                       title="Belum ada aktivitas batch tercatat"
-                                       description="Aktivitas pemindaian stasiun dan koreksi status akan muncul otomatis di sini." />
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+                    </thead>
+                    <tbody>
+                        @foreach ($recentEvents as $event)
+                            <tr wire:key="adm-ev-{{ $event->id }}">
+                                <td class="whitespace-nowrap font-mono text-xs text-ink-muted">
+                                    {{ $event->occurred_at?->format('d/m H:i:s') }}
+                                </td>
+                                <td class="whitespace-nowrap">
+                                    <a href="{{ route('batches.show', $event->item_batch_id) }}" wire:navigate
+                                       class="font-mono text-xs font-semibold text-brand hover:underline">
+                                        {{ $event->itemBatch?->public_code }}
+                                    </a>
+                                </td>
+                                <td class="font-medium text-ink-primary">
+                                    {{ $event->itemBatch?->displayName() ?? '-' }}
+                                </td>
+                                <td class="whitespace-nowrap text-xs">
+                                    <div class="flex items-center gap-1.5">
+                                        @if ($event->from_status)
+                                            <span class="text-ink-muted">{{ $event->from_status->label() }}</span>
+                                            <span class="text-ink-muted" aria-hidden="true">/</span>
+                                        @endif
+                                        <x-state-pill :state="$event->to_status" />
+                                        @if ($event->is_admin_override)
+                                            <span class="rounded-md bg-red-50 px-2 py-0.5 text-xs font-medium text-red-800 ring-1 ring-inset ring-red-300">Override</span>
+                                        @endif
+                                    </div>
+                                </td>
+                                <td class="whitespace-nowrap text-xs text-ink-secondary">{{ $event->actorName() }}</td>
+                                <td class="text-xs text-ink-muted">{{ $event->note ?: ($event->stationLabel() ?: '-') }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
     </div>
 </div>

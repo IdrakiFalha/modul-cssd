@@ -8,35 +8,27 @@
     $stages = [
         [
             'key' => 'dirty',
-            'step' => '01',
             'label' => 'Zona Kotor',
             'defaultNote' => 'Masuk, cuci, kering, cek kebersihan',
-            'activeClass' => 'border-amber-400 bg-amber-50 text-amber-950',
-            'barClass' => 'bg-amber-600',
+            'dotClass' => 'bg-amber-600',
         ],
         [
             'key' => 'clean',
-            'step' => '02',
             'label' => 'Zona Bersih',
             'defaultNote' => 'Siap kemas, kemas, steril, cek steril',
-            'activeClass' => 'border-sky-400 bg-sky-50 text-sky-950',
-            'barClass' => 'bg-sky-700',
+            'dotClass' => 'bg-sky-700',
         ],
         [
             'key' => 'sterile',
-            'step' => '03',
             'label' => 'Zona Steril',
             'defaultNote' => 'Rak steril dan siap distribusi',
-            'activeClass' => 'border-teal-500 bg-brand-tint text-brand-ink',
-            'barClass' => 'bg-brand',
+            'dotClass' => 'bg-brand',
         ],
         [
             'key' => 'unit',
-            'step' => '04',
             'label' => 'Unit Layanan',
             'defaultNote' => 'Diterima dan dipakai di unit',
-            'activeClass' => 'border-emerald-500 bg-emerald-50 text-emerald-950',
-            'barClass' => 'bg-emerald-700',
+            'dotClass' => 'bg-emerald-700',
         ],
     ];
 
@@ -44,8 +36,8 @@
     $currentPos = $activeStage ? ($orderMap[$activeStage] ?? 0) : 0;
 @endphp
 
-<div class="card p-4" aria-label="Alur 4 zona sterilisasi CSSD">
-    <ol class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+<div class="card overflow-hidden" aria-label="Ringkasan alur 4 zona sterilisasi CSSD">
+    <ol class="grid divide-y divide-border-hairline sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
         @foreach ($stages as $stage)
             @php
                 $pos = $orderMap[$stage['key']];
@@ -56,31 +48,36 @@
             @endphp
             <li @if ($isCurrent) aria-current="step" @endif
                 @class([
-                    'relative overflow-hidden rounded-lg border px-3.5 py-3 transition-colors duration-150',
-                    $stage['activeClass'] => $isCurrent,
-                    'border-border-hairline bg-surface-card' => ! $isCurrent,
+                    'px-5 py-4 transition-colors duration-150',
+                    'bg-brand-tint/75' => $isCurrent,
+                    'bg-surface-card hover:bg-white/60' => ! $isCurrent,
+                    'sm:border-b sm:border-border-hairline lg:border-b-0' => $loop->index < 2,
+                    'sm:border-r sm:border-border-hairline lg:border-r-0' => $loop->index % 2 === 0,
                 ])>
-                <span class="absolute inset-x-0 top-0 h-1 {{ $isCurrent || $count !== null ? $stage['barClass'] : ($isPassed ? 'bg-slate-400' : 'bg-border-hairline') }}" aria-hidden="true"></span>
-
-                <div class="flex items-center justify-between gap-2 pt-0.5">
-                    <span class="text-xs font-medium text-ink-secondary">
-                        <span class="font-mono text-ink-muted">{{ $stage['step'] }}</span>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="inline-flex items-center gap-2 text-xs font-medium text-ink-secondary">
+                        <span class="h-2 w-2 shrink-0 rounded-full {{ $stage['dotClass'] }}" aria-hidden="true"></span>
                         {{ $stage['label'] }}
                     </span>
+
                     @if ($isCurrent)
-                        <span class="rounded-md bg-white/80 px-1.5 py-0.5 text-xs font-medium text-ink-primary ring-1 ring-inset ring-black/10">
-                            Posisi kini
-                        </span>
+                        <span class="text-xs font-semibold text-brand-ink">Aktif</span>
                     @elseif ($isPassed)
-                        <span class="text-xs text-ink-muted">Lewat</span>
+                        <span class="text-xs text-ink-muted">Selesai</span>
                     @endif
                 </div>
 
                 @if ($count !== null)
-                    <div class="stat-num mt-2 text-2xl font-medium text-ink-primary">{{ $count }}</div>
+                    <div @class([
+                        'stat-num mt-2 text-3xl tracking-tight',
+                        'font-semibold text-ink-primary' => $count > 0,
+                        'font-normal text-ink-muted' => $count === 0,
+                    ])>
+                        {{ $count }}
+                    </div>
                 @endif
 
-                <div class="mt-1 text-xs text-ink-muted">{{ $caption }}</div>
+                <p class="mt-1 text-xs leading-relaxed text-ink-muted">{{ $caption }}</p>
             </li>
         @endforeach
     </ol>

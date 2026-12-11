@@ -1,5 +1,5 @@
 <div wire:poll.15s>
-    <x-page-header title="Pengambilan &amp; Pemakaian Alat"
+    <x-page-header title="Pengambilan & Pemakaian Alat"
                    subtitle="Konfirmasi penerimaan alat steril dari CSSD dan tandai alat saat sedang dipakai di unit" />
 
     @if ($feedbackError)
@@ -39,7 +39,7 @@
                             <div class="flex flex-wrap gap-2 pt-1">
                                 @foreach ($pickup->batches as $batch)
                                     <a href="{{ route('batches.show', $batch) }}" wire:navigate
-                                       class="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border-hairline bg-surface-subtle px-3 py-1.5 text-xs transition-colors duration-150 hover:border-brand">
+                                       class="card-interactive inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border-hairline bg-[#f6fbff] px-3 py-1.5 text-xs hover:bg-white">
                                         <span class="font-mono font-semibold text-brand">{{ $batch->public_code }}</span>
                                         <span class="text-ink-primary">{{ $batch->displayName() }} ({{ $batch->displayQuantity() }})</span>
                                     </a>
@@ -54,9 +54,11 @@
                         </button>
                     </div>
                 @empty
-                    <div class="p-6">
-                        <x-empty-state title="Tidak ada pengiriman menunggu konfirmasi"
-                                       description="Pengiriman alat steril yang siap diambil atau sedang diantar CSSD akan muncul di sini." />
+                    <div class="px-5 py-9 text-center">
+                        <div class="text-sm font-medium text-ink-primary">Tidak ada pengiriman menunggu konfirmasi</div>
+                        <p class="mx-auto mt-1 max-w-md text-sm text-ink-secondary">
+                            Pengiriman alat steril yang siap diambil atau sedang diantar CSSD akan muncul di sini.
+                        </p>
                     </div>
                 @endforelse
             </div>
@@ -90,8 +92,8 @@
                      aria-live="polite"
                      @class([
                          'mt-3 rounded-lg border px-4 py-2.5 text-sm',
-                         'border-emerald-300 bg-emerald-50 text-emerald-950' => $isOk,
-                         'border-red-300 bg-red-50 text-red-800' => ! $isOk,
+                         'feedback-pop border-emerald-300 bg-emerald-50 text-emerald-950' => $isOk,
+                         'feedback-shake border-red-300 bg-red-50 text-red-800' => ! $isOk,
                      ])>
                     {{ $inUseFeedback['message'] }}
                 </div>
@@ -121,7 +123,7 @@
                     <tbody>
                         @forelse ($unitBatches as $batch)
                             <tr wire:key="unit-batch-{{ $batch->id }}">
-                                <td>
+                                <td class="whitespace-nowrap">
                                     <a href="{{ route('batches.show', $batch) }}" wire:navigate
                                        class="font-mono text-xs font-semibold text-brand hover:underline">
                                         {{ $batch->public_code }}
@@ -175,7 +177,7 @@
                     <tbody>
                         @forelse ($historyPickups as $pickup)
                             <tr wire:key="hist-{{ $pickup->id }}">
-                                <td class="font-mono text-xs font-semibold text-ink-primary">{{ $pickup->pickup_number }}</td>
+                                <td class="whitespace-nowrap font-mono text-xs font-semibold text-ink-primary">{{ $pickup->pickup_number }}</td>
                                 <td>{{ $pickup->delivery_method->label() }}</td>
                                 <td>{{ $pickup->batches_count }} batch</td>
                                 <td>{{ $pickup->receiver_name ?: ($pickup->confirmedBy?->name ?? '-') }}</td>
