@@ -397,3 +397,63 @@
     opacity: 0.45;
     pointer-events: none;
 }
+
+/*
+ * Latar gelombang animasi (components/dynamic-bg-waves, ide "Pembaruan UI" tim)
+ * dan foto latar login. Hanya transform & opacity; semuanya mati saat reduce motion.
+ */
+@keyframes cssd-bg-drift-subtle {
+    0% { transform: scale(1.03) translate3d(0%, 0%, 0); }
+    100% { transform: scale(1.06) translate3d(-1.2%, -0.6%, 0); }
+}
+
+@keyframes cssd-wave-flow {
+    0% { transform: translate3d(0, 0, 0); }
+    100% { transform: translate3d(-50%, 0, 0); }
+}
+
+@keyframes cssd-silk-float {
+    0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    100% { transform: translate3d(-44px, 24px, 0) rotate(2.4deg); }
+}
+
+@keyframes cssd-silk-alt {
+    0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    100% { transform: translate3d(38px, -22px, 0) rotate(-2deg); }
+}
+
+@keyframes cssd-mote-rise {
+    0% { transform: translate3d(0, 24px, 0) scale(0.7); opacity: 0; }
+    18% { opacity: 0.95; }
+    82% { opacity: 0.85; }
+    100% { transform: translate3d(28px, -40vh, 0) scale(1.15); opacity: 0; }
+}
+
+@keyframes cssd-sheen-glide {
+    0% { transform: translate3d(-16%, -6%, 0) scale(1); opacity: 0.55; }
+    50% { transform: translate3d(16%, 6%, 0) scale(1.12); opacity: 1; }
+    100% { transform: translate3d(-10%, 3%, 0) scale(1.04); opacity: 0.65; }
+}
+
+.bg-anim-drift-subtle { will-change: transform; animation: cssd-bg-drift-subtle 18s ease-in-out infinite alternate; }
+.bg-anim-wave-slow { will-change: transform; animation: cssd-wave-flow 11s linear infinite; }
+.bg-anim-wave-mid { will-change: transform; animation: cssd-wave-flow 16s linear infinite reverse; }
+.bg-anim-silk { will-change: transform; animation: cssd-silk-float 10s ease-in-out infinite alternate; }
+.bg-anim-silk-alt { will-change: transform; animation: cssd-silk-alt 13s ease-in-out infinite alternate; }
+.bg-anim-mote { will-change: transform, opacity; animation: cssd-mote-rise 12s ease-in-out infinite; }
+.bg-anim-sheen { will-change: transform, opacity; animation: cssd-sheen-glide 12s ease-in-out infinite alternate; }
+
+@media (prefers-reduced-motion: reduce) {
+    .bg-anim-drift-subtle,
+    .bg-anim-wave-slow,
+    .bg-anim-wave-mid,
+    .bg-anim-silk,
+    .bg-anim-silk-alt,
+    .bg-anim-mote,
+    .bg-anim-sheen {
+        animation: none !important;
+        transform: none !important;
+    }
+
+    .bg-anim-mote { opacity: 0; }
+}

@@ -1,11 +1,12 @@
 <div class="w-full max-w-md">
-    <div class="mb-6 text-center">
-        <img src="{{ asset('images/kemenkes-logo.png') }}" alt="RS Kemenkes Surabaya" class="mx-auto mb-4 h-12 w-auto">
-        <h1 class="text-heading-lg font-bold text-slate-900">SIM Alat CSSD</h1>
-        <p class="text-sm text-slate-600">RS Kemenkes Surabaya</p>
-    </div>
-
     <div class="glass-solid animate-rise-in rounded-2xl border border-white/60 p-6 shadow-lift sm:p-8">
+        {{-- Logo & judul di dalam kartu: kontras tetap terjaga di atas bagian foto mana pun. --}}
+        <div class="mb-6 text-center">
+            <img src="{{ asset('images/kemenkes-logo.png') }}" alt="RS Kemenkes Surabaya" class="mx-auto mb-4 h-12 w-auto">
+            <h1 class="text-heading-lg font-bold text-slate-900">SIM Alat CSSD</h1>
+            <p class="text-sm text-slate-600">RS Kemenkes Surabaya</p>
+        </div>
+
         <form wire:submit="login" class="space-y-4">
             <div>
                 <label for="email" class="field-label">Email</label>
@@ -38,9 +39,9 @@
                 <span wire:loading wire:target="login">Memproses…</span>
             </button>
         </form>
-    </div>
 
-    <p class="mt-4 text-center text-xs text-slate-500">
-        Akun dibuat oleh Admin. Hubungi Admin bila belum punya akses.
-    </p>
+        <p class="mt-5 text-center text-xs text-slate-500">
+            Akun dibuat oleh Admin. Hubungi Admin bila belum punya akses.
+        </p>
+    </div>
 </div>

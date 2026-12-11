@@ -230,3 +230,18 @@ Commit itu digabung lewat **merge biasa**, tanpa rewrite, jadi riwayat tim tetap
 - Arah desain baru di `DESIGN.md` (latar foto gedung RS, aksen `#0A6C82`) belum diterapkan. Di atas
   `DESIGN.md` dan `ALUR_SISTEM.md` ditambahkan catatan sinkronisasi. **Perlu keputusan tim**: tetap soft glass,
   atau latar foto RS diterapkan ulang di atas kode `simrs`.
+
+## Fase 13 — Gabung ide "Pembaruan UI": foto gedung RS di login & gelombang animasi
+
+**Tujuan:** memakai ide visual dari commit "Pembaruan UI" (Idraki) tanpa mengubah warna dan logo yang sudah dipilih.
+
+- **Halaman login**: latar foto gedung RS Kemenkes Surabaya (`public/images/login-bg-rs-kemenkes-surabaya.jpg`)
+  dengan lapisan teal gelap. Di desktop kartu login ditaruh di kiri, jadi gedung dan logo RS terlihat di kanan;
+  di HP kartu di tengah. Logo, judul, dan keterangan dipindah ke **dalam** kartu supaya kontras teks tidak
+  bergantung pada bagian foto di belakangnya.
+- **Gelombang animasi** (`components/dynamic-bg-waves`): garis sutra, partikel cahaya, dan dua lapis ombak
+  dengan garis emas aksen logo. Warnanya dipetakan ke teal/sky/amber dari palet (tanpa hex baru). Dipakai di
+  login (tipis), hero dashboard, dan hero Panduan (versi `compact`, supaya kartu statistik yang menimpa hero
+  tetap rapi).
+- Animasi hanya `transform`/`opacity`, mati saat *reduce motion*, disembunyikan saat cetak, dan tidak bisa diklik.
+- `DESIGN.md`: catatan sinkronisasi diperbarui.

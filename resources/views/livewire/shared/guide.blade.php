@@ -1,11 +1,12 @@
 <div>
     <div class="bg-hero relative overflow-hidden rounded-2xl px-6 py-10 text-white shadow-lift sm:px-10 sm:py-14">
-        <h1 class="text-display font-bold sm:text-hero">Panduan Penggunaan</h1>
-        <p class="mt-2 max-w-xl text-sm text-teal-50 sm:text-base">
+        <x-dynamic-bg-waves compact />
+        <h1 class="relative text-display font-bold sm:text-hero">Panduan Penggunaan</h1>
+        <p class="relative mt-2 max-w-xl text-sm text-teal-50 sm:text-base">
             Alur kerja, istilah, dan langkah tiap menu sesuai peran Anda — supaya tidak perlu bertanya
             manual ke tim IT untuk hal-hal dasar.
         </p>
-        <div class="mt-5 flex flex-wrap gap-2 text-sm">
+        <div class="relative mt-5 flex flex-wrap gap-2 text-sm">
             <a href="#alur" class="rounded-full bg-white/15 px-3 py-1 hover:bg-white/25">Alur singkat</a>
             <a href="#istilah" class="rounded-full bg-white/15 px-3 py-1 hover:bg-white/25">Istilah &amp; status</a>
             @if (in_array('admin', $sections))

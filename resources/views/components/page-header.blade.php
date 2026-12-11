@@ -7,6 +7,7 @@
     <div class="page-hero bg-hero relative mb-6 overflow-hidden rounded-2xl px-6 py-8 text-white shadow-lift sm:px-8 sm:py-10">
         <span class="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-emerald-700/40 blur-3xl" aria-hidden="true"></span>
         <span class="pointer-events-none absolute -bottom-24 left-1/3 size-56 rounded-full bg-sky-700/40 blur-3xl" aria-hidden="true"></span>
+        <x-dynamic-bg-waves compact />
 
         <div class="relative flex flex-wrap items-end justify-between gap-4">
             <div class="min-w-0">
