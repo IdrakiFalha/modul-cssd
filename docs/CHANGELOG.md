@@ -206,3 +206,27 @@ muncul setelah unit dipilih. Full test suite: **77/77 lulus**.
 - Kriteria diterima: semua skenario keselamatan pasien lulus; yang gagal dicatat sebagai GitHub Issue berlabel `uat`.
 
 UAT belum dijalankan. Dokumen ini disiapkan untuk diisi tim QA bersama petugas CSSD dan unit.
+
+## Merge `main` → `simrs` (Des 2026)
+
+Setelah `simrs` dibuat, `main` mendapat 3 commit baru dari tim (6b93fb5, d0f7c8b, 49cf299 "Pembaruan UI").
+Commit itu digabung lewat **merge biasa**, tanpa rewrite, jadi riwayat tim tetap utuh.
+
+**Yang diambil dari `main`**
+
+- `ALUR_SISTEM.md` (root), perubahan `README.md`, `DESIGN.md`, gambar `public/images/*-bg-rs-kemenkes-surabaya.jpg`,
+  komponen `table-skeleton` dan `dynamic-bg-waves` (file ada, belum dipakai di halaman).
+- Tampilan pagination berbahasa Indonesia (`resources/views/vendor/livewire/tailwind.blade.php`). Class-nya
+  dipetakan ke palet `simrs` karena token aslinya (`ink-*`, `surface-*`, `brand`) ada di `app.css` versi
+  "Pembaruan UI" yang tidak ikut. Tanpa pemetaan ini, tombol halaman tampil tanpa gaya.
+- Ide **jumlah paket menunggu per stasiun**: di `simrs` tampil di dropdown Stasiun Scan
+  ("Pencucian — 5 menunggu"), dihitung dengan satu query per render.
+
+**Yang tidak diambil, dan alasannya**
+
+- Perubahan tampilan per halaman dari "Pembaruan UI" (30 file view + `app.css`): semuanya menata markup versi
+  batch (`ItemBatch`, `batch-show`, `brand-logo`, `cssd-flow-strip`) yang sudah diganti di Fase 1–12. Untuk
+  file yang bentrok dipakai versi `simrs`.
+- Arah desain baru di `DESIGN.md` (latar foto gedung RS, aksen `#0A6C82`) belum diterapkan. Di atas
+  `DESIGN.md` dan `ALUR_SISTEM.md` ditambahkan catatan sinkronisasi. **Perlu keputusan tim**: tetap soft glass,
+  atau latar foto RS diterapkan ulang di atas kode `simrs`.

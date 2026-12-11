@@ -60,7 +60,7 @@ php artisan serve
 Buka <http://127.0.0.1:8000>.
 
 > **Windows + XAMPP:** pastikan MariaDB sudah jalan (XAMPP Control Panel → Start MySQL),
-> atau pakai `start-dev.bat` di root proyek yang otomatis menyalakan MariaDB lalu server Laravel.
+> atau pakai `jalankan_web.bat` di root proyek yang otomatis menyalakan MariaDB lalu server Laravel.
 
 ## Akun Demo (hasil seeder)
 

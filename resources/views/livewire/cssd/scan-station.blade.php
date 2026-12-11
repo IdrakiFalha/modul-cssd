@@ -7,7 +7,7 @@
                 <label class="field-label" for="station">Tahap / Stasiun</label>
                 <select wire:model.live="station" id="station" class="field-input">
                     @foreach ($stationOptions as $opt)
-                        <option value="{{ $opt->value }}">{{ $opt->label() }}</option>
+                        <option value="{{ $opt->value }}">{{ $opt->label() }} — {{ $stationWaitingCounts[$opt->value] ?? 0 }} menunggu</option>
                     @endforeach
                 </select>
                 <p class="mt-2 text-sm text-slate-500">{{ $stationEnum->description() }}</p>

@@ -137,16 +137,27 @@ class ScanStation extends Component
 
         // Alat yang saat ini berada tepat sebelum tahap stasiun ini — jadi panduan
         // petugas tentang apa yang seharusnya ada di meja mereka.
-        $waitingStatuses = collect(PackageStatus::cases())
-            ->filter(fn (PackageStatus $s) => $s->canTransitionTo($station->targetStatus()))
-            ->map(fn (PackageStatus $s) => $s->value)
+        // Satu query untuk semua status, lalu dijumlahkan per stasiun: dipakai
+        // untuk angka "menunggu" di tiap pilihan tahap (ide dari Pembaruan UI tim).
+        $statusCounts = Package::query()
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $waitingFor = fn (Station $s): int => collect(PackageStatus::cases())
+            ->filter(fn (PackageStatus $from) => $from->canTransitionTo($s->targetStatus()))
+            ->sum(fn (PackageStatus $from) => (int) ($statusCounts[$from->value] ?? 0));
+
+        $stationWaitingCounts = collect(Station::cases())
+            ->mapWithKeys(fn (Station $s) => [$s->value => $waitingFor($s)])
             ->all();
 
         return view('livewire.cssd.scan-station', [
             'stationEnum' => $station,
             'stationOptions' => Station::cases(),
-            'waitingCount' => Package::whereIn('status', $waitingStatuses)->count(),
-            'atStationCount' => Package::where('status', $station->targetStatus())->count(),
+            'stationWaitingCounts' => $stationWaitingCounts,
+            'waitingCount' => $stationWaitingCounts[$station->value],
+            'atStationCount' => (int) ($statusCounts[$station->targetStatus()->value] ?? 0),
             'runningCycles' => $station === Station::Sterilizing
                 ? SterilizationCycle::running()->with('sterilizer')->withCount('packages')->orderBy('started_at')->get()
                 : collect(),
