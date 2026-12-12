@@ -3,45 +3,63 @@
 namespace App\Enums;
 
 /**
- * Pengelompokan status alat menurut zona fisik CSSD.
- *
- * Alur satu arah: Kotor -> Bersih -> Steril. Dipakai untuk ringkasan
- * dashboard ("berapa batch di Zona Kotor sekarang") dan pewarnaan pill.
+ * Pengelompokan zona yang ditampilkan ke unit pengirim.
+ * Dihitung dari status (lihat PackageStatus::zone()), bukan disimpan di kolom,
+ * supaya hanya ada satu sumber kebenaran.
  */
 enum ZoneBucket: string
 {
     case Dirty = 'dirty';
     case Clean = 'clean';
-    case Sterile = 'sterile';
-
-    /** Batch sudah tidak beredar (diganti barcode, hilang, atau dihapusbukukan). */
-    case Inactive = 'inactive';
+    case ReadyForDistribution = 'ready';
+    case AtUnit = 'at_unit';
+    case Closed = 'closed';
 
     public function label(): string
     {
         return match ($this) {
             self::Dirty => 'Zona Kotor',
             self::Clean => 'Zona Bersih',
-            self::Sterile => 'Zona Steril',
-            self::Inactive => 'Tidak Aktif',
+            self::ReadyForDistribution => 'Siap Distribusi',
+            self::AtUnit => 'Di Unit',
+            self::Closed => 'Selesai / Ditutup',
+        };
+    }
+
+    public function description(): string
+    {
+        return match ($this) {
+            self::Dirty => 'Perendaman, pencucian, pengeringan',
+            self::Clean => 'Pengemasan, pelabelan, sterilisasi',
+            self::ReadyForDistribution => 'Tersimpan & siap diantar ke unit',
+            self::AtUnit => 'Sudah diambil / sedang dipakai unit',
+            self::Closed => 'Barcode diganti, hilang, atau tidak dipakai lagi',
         };
     }
 
     public function colorClasses(): string
     {
         return match ($this) {
-            self::Dirty => 'bg-amber-50 text-amber-900 ring-amber-300',
-            self::Clean => 'bg-sky-50 text-sky-900 ring-sky-300',
-            self::Sterile => 'bg-teal-50 text-teal-900 ring-teal-300',
-            self::Inactive => 'bg-slate-100 text-slate-700 ring-slate-300',
+            self::Dirty => 'bg-amber-50 text-amber-700 ring-amber-200',
+            self::Clean => 'bg-sky-50 text-sky-700 ring-sky-200',
+            self::ReadyForDistribution => 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+            self::AtUnit => 'bg-violet-50 text-violet-700 ring-violet-200',
+            self::Closed => 'bg-slate-100 text-slate-500 ring-slate-200',
         };
     }
 
-    /** @return array<string, string> */
-    public static function options(): array
+    /** @return array<int, self> Zona yang dipantau unit di dashboard live tracking. */
+    public static function trackedByUnit(): array
     {
-        return collect(self::cases())
-            ->mapWithKeys(fn (self $z) => [$z->value => $z->label()])
-            ->all();
+        return [self::Dirty, self::Clean, self::ReadyForDistribution];
+    }
+
+    /** @return array<int, PackageStatus> Status yang termasuk zona ini. */
+    public function statuses(): array
+    {
+        return array_values(array_filter(
+            PackageStatus::cases(),
+            fn (PackageStatus $s) => $s->zone() === $this,
+        ));
     }
 }

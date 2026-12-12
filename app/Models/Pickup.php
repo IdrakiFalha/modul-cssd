@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Enums\DeliveryMethod;
-use App\Enums\PickupStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -11,9 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 #[Fillable([
-    'pickup_number', 'unit_id', 'delivery_method', 'status',
-    'dispatched_by_user_id', 'dispatched_at',
-    'confirmed_by_user_id', 'confirmed_at', 'receiver_name', 'notes',
+    'pickup_number', 'origin_unit_id', 'delivery_method', 'dispatched_by_user_id',
+    'dispatched_at', 'receiver_name', 'confirmed_by_user_id', 'confirmed_at', 'notes',
 ])]
 class Pickup extends Model
 {
@@ -21,15 +19,14 @@ class Pickup extends Model
     {
         return [
             'delivery_method' => DeliveryMethod::class,
-            'status' => PickupStatus::class,
             'dispatched_at' => 'datetime',
             'confirmed_at' => 'datetime',
         ];
     }
 
-    public function unit(): BelongsTo
+    public function originUnit(): BelongsTo
     {
-        return $this->belongsTo(Unit::class);
+        return $this->belongsTo(Unit::class, 'origin_unit_id');
     }
 
     public function dispatchedBy(): BelongsTo
@@ -42,19 +39,23 @@ class Pickup extends Model
         return $this->belongsTo(User::class, 'confirmed_by_user_id');
     }
 
-    public function batches(): BelongsToMany
+    public function packages(): BelongsToMany
     {
-        return $this->belongsToMany(ItemBatch::class, 'item_batch_pickup')
-            ->withTimestamps();
+        return $this->belongsToMany(Package::class, 'pickup_items')->withTimestamps();
+    }
+
+    public function isConfirmed(): bool
+    {
+        return $this->confirmed_at !== null;
+    }
+
+    public function scopePending(Builder $query): void
+    {
+        $query->whereNull('confirmed_at');
     }
 
     public function scopeForUnit(Builder $query, int $unitId): void
     {
-        $query->where('unit_id', $unitId);
-    }
-
-    public function scopePendingConfirmation(Builder $query): void
-    {
-        $query->where('status', PickupStatus::PendingConfirmation);
+        $query->where('origin_unit_id', $unitId);
     }
 }

@@ -3,18 +3,20 @@
 namespace App\Models;
 
 use App\Enums\MaterialSensitivity;
+use App\Enums\SterilizationMethod;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
-#[Fillable(['code', 'name', 'category', 'material_sensitivity', 'notes', 'is_active'])]
+#[Fillable(['code', 'name', 'category', 'material_sensitivity', 'sterilization_method', 'notes', 'is_active'])]
 class Item extends Model
 {
     protected function casts(): array
     {
         return [
             'material_sensitivity' => MaterialSensitivity::class,
+            'sterilization_method' => SterilizationMethod::class,
             'is_active' => 'boolean',
         ];
     }

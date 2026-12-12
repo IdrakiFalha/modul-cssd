@@ -46,8 +46,8 @@ class SeededSmokeTest extends TestCase
             ->get('/admin')
             ->assertOk()
             ->assertSee('Dashboard Admin')
-            ->assertSee('Master data aktif')
-            ->assertSee('Pengguna aktif');
+            ->assertSee('Unit Aktif')
+            ->assertSee('Pengguna per Peran');
     }
 
     #[Test]

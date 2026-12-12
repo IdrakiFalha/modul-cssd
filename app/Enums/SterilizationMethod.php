@@ -7,14 +7,26 @@ enum SterilizationMethod: string
     /** Uap bertekanan — dikemas pouch kertas-plastik medis. */
     case Autoclave = 'autoclave';
 
-    /** Plasma / Etilen Oksida — dikemas plastik Tyvek. */
+    /** Plasma — dikemas plastik Tyvek. */
+    case Plasma = 'plasma';
+
+    /** Etilen Oksida (EO) — dikemas plastik Tyvek. */
     case Gas = 'gas';
 
     public function label(): string
     {
         return match ($this) {
             self::Autoclave => 'Autoclave (Steam)',
-            self::Gas => 'Plasma / EtO (Gas)',
+            self::Plasma => 'Plasma (H2O2)',
+            self::Gas => 'Etilen Oksida (EO Gas)',
+        };
+    }
+
+    public function expirationMonths(): int
+    {
+        return match ($this) {
+            self::Autoclave, self::Plasma => 6,
+            self::Gas => 12,
         };
     }
 
@@ -22,7 +34,7 @@ enum SterilizationMethod: string
     {
         return match ($this) {
             self::Autoclave => 'Pouch kertas-plastik medis',
-            self::Gas => 'Plastik Tyvek',
+            self::Plasma, self::Gas => 'Plastik Tyvek',
         };
     }
 

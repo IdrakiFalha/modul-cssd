@@ -9,28 +9,23 @@ class NotificationCenter extends Component
 {
     use WithPagination;
 
-    public function markAsRead(string $notificationId): void
+    public function markAsRead(string $id): void
     {
-        $notification = auth()->user()->notifications()->whereKey($notificationId)->first();
-
-        if ($notification && $notification->unread()) {
-            $notification->markAsRead();
-        }
+        auth()->user()->notifications()->where('id', $id)->first()?->markAsRead();
     }
 
     public function markAllAsRead(): void
     {
-        auth()->user()->unreadNotifications()->update(['read_at' => now()]);
-        session()->flash('status', 'Semua notifikasi ditandai telah dibaca.');
+        auth()->user()->unreadNotifications->markAsRead();
+
+        session()->flash('status', 'Semua notifikasi ditandai sudah dibaca.');
     }
 
     public function render()
     {
-        $user = auth()->user();
-
         return view('livewire.shared.notification-center', [
-            'notifications' => $user->notifications()->latest()->paginate(15),
-            'unreadCount' => $user->unreadNotifications()->count(),
+            'notifications' => auth()->user()->notifications()->paginate(20),
+            'unreadCount' => auth()->user()->unreadNotifications()->count(),
         ]);
     }
 }

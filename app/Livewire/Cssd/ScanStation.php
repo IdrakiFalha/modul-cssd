@@ -2,141 +2,165 @@
 
 namespace App\Livewire\Cssd;
 
-use App\Enums\ItemBatchStatus;
+use App\Enums\PackageStatus;
 use App\Enums\ScanInputMethod;
 use App\Enums\ScanStation as Station;
 use App\Exceptions\InvalidTransitionException;
-use App\Models\ItemBatch;
-use App\Services\ItemBatchTransitionService;
+use App\Models\Package;
+use App\Models\SterilizationCycle;
+use App\Services\DeliveryOrderService;
+use App\Services\PackageTransitionService;
+use App\Services\PublicCodeGenerator;
 use Livewire\Attributes\Url;
+use InvalidArgumentException;
 use Livewire\Component;
 
 /**
- * Stasiun scan: semua input (kamera, scanner fisik HID, atau ketik manual)
- * bermuara ke submitCode() sesuai stasiun kerja yang sedang dipilih petugas.
+ * Stasiun scan di tiap tahap proses CSSD.
+ *
+ * Kamera HP dan scanner barcode fisik memanggil method handleScan() yang sama
+ * persis — tidak ada percabangan logika bisnis berdasarkan metode input.
+ * Metode input hanya dicatat di jejak audit untuk keperluan penelusuran.
  */
 class ScanStation extends Component
 {
-    private const RECENT_LIMIT = 15;
+    #[Url(as: 'stasiun', keep: true)]
+    public Station $station = Station::Washing;
 
-    #[Url(as: 'stasiun', keep: false)]
-    public string $station = '';
+    public string $code = '';
 
-    /** @var array{type: string, title: string, message: string, code: string, name: string}|null */
-    public ?array $feedback = null;
+    /** Siklus mesin tujuan — wajib dipilih di stasiun Sterilisasi. */
+    #[Url(as: 'siklus', keep: false)]
+    public string $cycleId = '';
 
-    /** @var array<int, array{time: string, type: string, code: string, name: string, text: string}> */
-    public array $recent = [];
+    /** @var array<int, array{status: string, code: string, message: string, at: string}> */
+    public array $log = [];
 
-    public function mount(): void
+    public function updatedStation(): void
     {
-        if (Station::tryFrom($this->station) === null) {
-            $this->station = '';
+        $this->log = [];
+    }
+
+    /**
+     * Satu-satunya titik masuk scan — dipanggil dari input scanner fisik (Enter)
+     * maupun dari callback kamera lewat Alpine.
+     */
+    public function handleScan(?string $raw = null, string $method = 'hid_scanner'): void
+    {
+        $this->authorize('advanceStage', Package::class);
+
+        $code = PublicCodeGenerator::normalize($raw ?? $this->code);
+        $this->code = '';
+
+        if ($code === '') {
+            return;
         }
-    }
 
-    public function selectStation(string $value): void
-    {
-        $this->station = Station::tryFrom($value)?->value ?? '';
-        $this->feedback = null;
-    }
+        $station = $this->station;
+        $inputMethod = ScanInputMethod::tryFrom($method) ?? ScanInputMethod::Manual;
 
-    public function clearRecent(): void
-    {
-        $this->recent = [];
-        $this->feedback = null;
-    }
+        $package = Package::where('public_code', $code)->first();
 
-    public function submitCode(string $code, string $method, ItemBatchTransitionService $transitions): void
-    {
-        $station = Station::tryFrom($this->station);
+        if (! $package) {
+            $this->pushLog('error', $code, 'Kode tidak dikenal. Pastikan label discan dengan benar.');
 
-        if ($station === null) {
-            $this->report('error', 'Pilih stasiun dulu', 'Pilih stasiun kerja sebelum memindai label.', $code);
+            return;
+        }
+
+        if (! $package->status->isActive()) {
+            $this->pushLog('error', $code, "Alat ini berstatus \"{$package->status->label()}\" dan tidak lagi diproses.");
 
             return;
         }
 
         try {
-            $event = $transitions->scan(
-                $code,
-                $station,
-                auth()->user(),
-                ScanInputMethod::tryFrom($method) ?? ScanInputMethod::Manual,
-            );
-        } catch (InvalidTransitionException $e) {
-            $this->report('error', 'Ditolak', $e->getMessage(), $code);
+            if ($station === Station::Sterilizing) {
+                // Masuk mesin selalu lewat siklus — supaya tanggal steril, metode,
+                // dan recall bila indikator gagal bisa ditelusuri.
+                $cycle = $this->cycleId ? SterilizationCycle::find($this->cycleId) : null;
+
+                if (! $cycle) {
+                    $this->pushLog('error', $code, 'Pilih siklus mesin yang sedang berjalan dulu (menu Siklus Mesin untuk memulai).');
+
+                    return;
+                }
+
+                $changed = app(PackageTransitionService::class)->loadIntoCycle($package, $cycle, auth()->user(), $inputMethod);
+            } else {
+                $changed = app(PackageTransitionService::class)->transition(
+                    $package,
+                    $station->targetStatus(),
+                    auth()->user(),
+                    $inputMethod,
+                    $station->label(),
+                );
+            }
+        } catch (InvalidTransitionException|InvalidArgumentException $e) {
+            // Ditolak tegas, bukan didiamkan — salah tahap di CSSD berisiko ke pasien.
+            $this->pushLog('error', $code, $e->getMessage());
 
             return;
         }
 
-        $batch = $event->itemBatch()->with(['instrumentSet', 'item', 'originUnit'])->first();
-        $name = $batch->displayName().' · '.$batch->displayQuantity().' · '.$batch->originUnit->code;
-
-        // Scan ganda: event yang kembali adalah event lama, tidak ada yang ditulis.
-        if (! $event->wasRecentlyCreated) {
-            $when = $event->occurred_at?->diffForHumans() ?? 'sebelumnya';
-            $who = $event->actor ? $event->actorName() : 'petugas lain';
-
-            $this->report('duplicate', 'Sudah tercatat', "Sudah dipindai di stasiun ini {$when} oleh {$who}. Tidak ada perubahan.", $batch->public_code, $name);
+        if (! $changed) {
+            $this->pushLog('info', $code, "Sudah berstatus \"{$station->targetStatus()->label()}\" — scan diabaikan.");
 
             return;
         }
 
-        $this->report('success', 'Berhasil', "{$event->from_status->label()} → {$event->to_status->label()}", $batch->public_code, $name);
+        if ($package->currentDeliveryOrder) {
+            app(DeliveryOrderService::class)->syncStatus($package->currentDeliveryOrder, auth()->user());
+        }
+
+        $this->pushLog('success', $code, "{$package->displayName()} → {$station->targetStatus()->label()}");
     }
 
-    private function report(string $type, string $title, string $message, string $code, string $name = ''): void
+    private function pushLog(string $status, string $code, string $message): void
     {
-        $code = strtoupper(trim($code));
-
-        $this->feedback = compact('type', 'title', 'message', 'code', 'name');
-
-        array_unshift($this->recent, [
-            'time' => now()->format('H:i:s'),
-            'type' => $type,
+        array_unshift($this->log, [
+            'status' => $status,
             'code' => $code,
-            'name' => $name,
-            'text' => $type === 'error' ? $message : $title,
+            'message' => $message,
+            'at' => now()->format('H:i:s'),
         ]);
-        $this->recent = array_slice($this->recent, 0, self::RECENT_LIMIT);
 
-        // Didengar Alpine: bunyi bip, getar, dan fokus ulang ke kolom input.
-        $this->dispatch('scan-feedback', type: $type);
+        $this->log = array_slice($this->log, 0, 15);
+
+        // Riwayat scan di halaman tetap ada seperti biasa — pop-up ini tambahan
+        // supaya hasil scan kelihatan tanpa perlu scroll, terutama di HP.
+        $this->dispatch('toast', type: $status, message: $message);
     }
 
     public function render()
     {
-        $current = Station::tryFrom($this->station);
+        $station = $this->station;
 
-        $statusCounts = ItemBatch::query()
+        // Alat yang saat ini berada tepat sebelum tahap stasiun ini — jadi panduan
+        // petugas tentang apa yang seharusnya ada di meja mereka.
+        // Satu query untuk semua status, lalu dijumlahkan per stasiun: dipakai
+        // untuk angka "menunggu" di tiap pilihan tahap (ide dari Pembaruan UI tim).
+        $statusCounts = Package::query()
             ->selectRaw('status, count(*) as total')
             ->groupBy('status')
             ->pluck('total', 'status');
 
-        $stationWaitingCounts = [];
+        $waitingFor = fn (Station $s): int => collect(PackageStatus::cases())
+            ->filter(fn (PackageStatus $from) => $from->canTransitionTo($s->targetStatus()))
+            ->sum(fn (PackageStatus $from) => (int) ($statusCounts[$from->value] ?? 0));
 
-        foreach (Station::cases() as $station) {
-            $waiting = 0;
-
-            foreach ($station->expectedFromStatuses() as $expected) {
-                $waiting += (int) ($statusCounts[$expected->value] ?? 0);
-            }
-
-            $stationWaitingCounts[$station->value] = $waiting;
-        }
-
-        $waitingCount = $current ? ($stationWaitingCounts[$current->value] ?? 0) : 0;
-        $atStationCount = $current ? (int) ($statusCounts[$current->targetStatus()->value] ?? 0) : 0;
+        $stationWaitingCounts = collect(Station::cases())
+            ->mapWithKeys(fn (Station $s) => [$s->value => $waitingFor($s)])
+            ->all();
 
         return view('livewire.cssd.scan-station', [
-            'stations' => Station::cases(),
-            'dirtyStations' => Station::dirtyZoneStations(),
-            'cleanStations' => Station::cleanAndSterileStations(),
+            'stationEnum' => $station,
+            'stationOptions' => Station::cases(),
             'stationWaitingCounts' => $stationWaitingCounts,
-            'current' => $current,
-            'waitingCount' => $waitingCount,
-            'atStationCount' => $atStationCount,
+            'waitingCount' => $stationWaitingCounts[$station->value],
+            'atStationCount' => (int) ($statusCounts[$station->targetStatus()->value] ?? 0),
+            'runningCycles' => $station === Station::Sterilizing
+                ? SterilizationCycle::running()->with('sterilizer')->withCount('packages')->orderBy('started_at')->get()
+                : collect(),
         ]);
     }
 }

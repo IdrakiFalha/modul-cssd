@@ -2,9 +2,9 @@
 
 namespace App\Livewire\Unit;
 
+use App\Enums\ZoneBucket;
 use App\Models\DeliveryOrder;
 use App\Services\DeliveryOrderService;
-use Livewire\Attributes\On;
 use Livewire\Component;
 
 class OrderShow extends Component
@@ -33,36 +33,33 @@ class OrderShow extends Component
 
         $this->showCancel = false;
         $this->cancelReason = '';
-        $this->resetErrorBag();
         $this->order->refresh();
 
         session()->flash('status', 'Order dibatalkan.');
-    }
-
-    #[On('close-modal')]
-    public function closeModal(): void
-    {
-        $this->showCancel = false;
-        $this->resetErrorBag();
     }
 
     public function render()
     {
         $this->order->load(['originUnit', 'submittedBy', 'intakeRecordedBy', 'events.actor']);
 
-        $showDetails = $this->order->detailVisibleToUnit();
-
-        $recordedLines = $showDetails
-            ? $this->order->lines()->with(['instrumentSet', 'item', 'recordedBy'])->get()
-            : collect();
-
-        $batches = $showDetails
-            ? $this->order->itemBatches()->with(['instrumentSet', 'item'])->orderBy('public_code')->get()
+        $packages = $this->order->detailVisibleToUnit()
+            ? $this->order->packages()->with(['instrumentSet', 'item'])->orderBy('public_code')->get()
             : collect();
 
         return view('livewire.unit.order-show', [
-            'recordedLines' => $recordedLines,
-            'batches' => $batches,
+            'lines' => $this->order->detailVisibleToUnit()
+                ? $this->order->lines()->with(['instrumentSet', 'item', 'recordedBy', 'itemChecks.item'])->get()
+                : collect(),
+            'packages' => $packages,
+            // Deklarasi unit saat membuat order — rujukan pembanding, bukan pendataan resmi.
+            'declaredPackages' => $this->order->declaredPackages()->with(['instrumentSet', 'item'])->get(),
+            'declaredItems' => $this->order->declaredItems()->with(['instrumentSet', 'item'])->get(),
+            'zoneSummary' => collect(ZoneBucket::cases())
+                ->map(fn (ZoneBucket $zone) => [
+                    'zone' => $zone,
+                    'count' => $packages->filter(fn ($b) => $b->zone() === $zone)->count(),
+                ])
+                ->filter(fn (array $row) => $row['count'] > 0),
         ]);
     }
 }

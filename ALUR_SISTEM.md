@@ -1,5 +1,9 @@
 # Alur Sistem SIM Alat CSSD (RS Kemenkes Surabaya)
 
+> **Catatan sinkronisasi (branch `simrs`, Des 2026):** dokumen ini menjelaskan alur versi batch
+> (15 status, `ItemBatch`). Kode di branch `simrs` sudah memakai istilah **paket**, siklus mesin
+> sterilisasi, dan deklarasi nama alat + jumlah. Alur terbaru ada di `docs/ALUR_SISTEM.md`.
+
 Dokumen ini menjelaskan **alur operasional fisik alat medis** dan **pencatatan di perangkat lunak** pada aplikasi SIM Alat CSSD RS Kemenkes Surabaya sesuai implementasi kode saat ini (Fase 1 / MVP yang telah diselaraskan dengan alur 15 status dan 9 stasiun scan).
 
 ---

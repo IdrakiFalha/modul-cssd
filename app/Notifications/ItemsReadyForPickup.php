@@ -7,13 +7,17 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 
 /**
- * Memberi tahu unit bahwa alat steril sudah siap diambil atau sedang diantar CSSD.
+ * Memberi tahu unit bahwa alat sterilnya sudah siap — inilah pengganti
+ * kebiasaan menelepon/WA CSSD untuk menanyakan status.
  */
 class ItemsReadyForPickup extends Notification
 {
     use Queueable;
 
-    public function __construct(public readonly Pickup $pickup) {}
+    public function __construct(
+        public readonly Pickup $pickup,
+        public readonly int $packageCount,
+    ) {}
 
     /** @return array<int, string> */
     public function via(object $notifiable): array
@@ -24,15 +28,19 @@ class ItemsReadyForPickup extends Notification
     /** @return array<string, mixed> */
     public function toArray(object $notifiable): array
     {
-        $batchCount = $this->pickup->batches()->count();
+        $isDirect = $this->pickup->delivery_method->value === 'direct_delivery';
 
         return [
-            'type' => 'items_ready_for_pickup',
-            'title' => 'Alat steril siap distribusi',
-            'message' => "Pickup {$this->pickup->pickup_number} ({$batchCount} batch · {$this->pickup->delivery_method->label()}) siap untuk {$this->pickup->unit->name}.",
+            'type' => 'items_ready',
+            'title' => $isDirect ? 'Alat steril dikirim ke unit' : 'Alat steril siap diambil',
+            'message' => sprintf(
+                '%d alat/set (nomor serah terima %s) %s. Saat tiba, scan label tiap paket di menu Penerimaan.',
+                $this->packageCount,
+                $this->pickup->pickup_number,
+                $isDirect ? 'sedang diantar CSSD' : 'sudah siap diambil di CSSD',
+            ),
             'pickup_id' => $this->pickup->id,
             'pickup_number' => $this->pickup->pickup_number,
-            'delivery_method' => $this->pickup->delivery_method->value,
             'url' => route('unit.pickups'),
         ];
     }

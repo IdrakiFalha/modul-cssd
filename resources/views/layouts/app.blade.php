@@ -3,62 +3,60 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#00529C">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $title ?? 'SIM Alat CSSD' }} | RS Kemenkes Surabaya</title>
-    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon-kemenkes.svg') }}">
+    <title>{{ $title ?? 'SIM Alat CSSD' }} — RS Kemenkes Surabaya</title>
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <link rel="icon" type="image/png" href="{{ asset('images/favicon-192.png') }}" sizes="192x192">
+    <link rel="apple-touch-icon" href="{{ asset('images/apple-touch-icon.png') }}">
     {{ \Illuminate\Support\Facades\Vite::fonts() }}
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <!-- TomSelect CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
     @livewireStyles
     @stack('styles')
 </head>
-<body class="relative min-h-full overflow-x-clip bg-[#00529C] font-sans text-ink-primary antialiased print:bg-white">
+<body class="bg-ambient h-full font-sans text-slate-800 antialiased">
 
-<div class="pointer-events-none fixed inset-0 z-0 overflow-hidden print:hidden" aria-hidden="true">
-    <img src="{{ asset('images/app-bg-rs-kemenkes-surabaya.jpg') }}"
-         alt=""
-         width="1920"
-         height="1080"
-         fetchpriority="high"
-         class="bg-anim-drift h-full w-full object-cover object-center">
-    <div class="absolute inset-0 bg-gradient-to-b from-[#003266]/34 via-[#004A8F]/16 to-[#003266]/28"></div>
-    <x-dynamic-bg-waves />
-</div>
+@auth
+    <x-toast-stack />
+@endauth
 
-<a href="#main-content" class="skip-link print:hidden">Lewati ke konten utama</a>
-
-<div class="relative z-10 flex min-h-dvh flex-col">
+<div class="min-h-full flex flex-col md:flex-row">
     @auth
         @include('partials.navbar')
     @endauth
 
-    <main id="main-content" tabindex="-1" class="page-enter mx-auto w-full max-w-7xl flex-1 scroll-mt-20 px-4 py-6 sm:px-6 lg:px-8 print:max-w-none print:p-0">
+    <main class="min-w-0 flex-1 px-3 py-6 sm:px-6 lg:px-8 print:max-w-none print:p-0">
+        <div class="mx-auto w-full max-w-content">
         @if (session('status'))
-            <div role="status" aria-live="polite"
-                 class="feedback-pop mb-5 flex items-start gap-2.5 rounded-xl border border-emerald-300 bg-emerald-50/95 px-4 py-3 text-sm text-emerald-950 shadow-sm print:hidden">
-                <svg class="mt-0.5 h-4 w-4 shrink-0 text-emerald-800" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path class="check-draw" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                </svg>
-                <span>{{ session('status') }}</span>
+            {{-- x-init dispatch bikin pesan yang sama juga muncul sebagai pop-up
+                 mengambang di atas layar (lihat x-toast-stack), bukan cuma banner
+                 diam di sini — supaya aksi seperti "Order terkirim" atau "Pendataan
+                 disimpan" (yang redirect ke halaman lain) dapat feedback pop-up yang
+                 sama seperti aksi scan. --}}
+            <div x-data x-init="$dispatch('toast', { type: 'success', message: @js(session('status')) })"
+                 class="mb-4 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 print:hidden">
+                {{ session('status') }}
             </div>
         @endif
 
         {{ $slot }}
-    </main>
 
-    @auth
-        <footer class="mt-10 border-t border-border-hairline bg-surface-card shadow-sm print:hidden">
-            <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
+        @auth
+            <footer class="glass mt-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/60 px-5 py-4 shadow-card print:hidden">
                 <div class="flex items-center gap-3">
-                    <x-brand-logo variant="footer" />
-                    <span class="text-xs text-ink-muted" translate="no">SIM Alat CSSD · Instalasi Sterilisasi Sentral</span>
+                    <img src="{{ asset('images/kemenkes-logo.png') }}" alt="" class="h-7 w-auto shrink-0">
+                    <span class="text-caption text-slate-600">SIM Alat CSSD · Instalasi Sterilisasi Sentral</span>
                 </div>
-                <span class="text-xs text-ink-muted" translate="no">RS Kemenkes Surabaya</span>
-            </div>
-        </footer>
-    @endauth
+                <span class="text-caption text-slate-600">RS Kemenkes Surabaya</span>
+            </footer>
+        @endauth
+        </div>
+    </main>
 </div>
 
+<!-- TomSelect JS -->
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
 @livewireScripts
 @stack('scripts')
 </body>

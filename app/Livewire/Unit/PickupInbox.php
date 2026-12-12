@@ -2,182 +2,116 @@
 
 namespace App\Livewire\Unit;
 
-use App\Enums\ItemBatchStatus;
-use App\Enums\PickupStatus;
+use App\Enums\PackageStatus;
+use App\Enums\ScanInputMethod;
 use App\Exceptions\InvalidTransitionException;
-use App\Models\ItemBatch;
+use App\Models\Package;
 use App\Models\Pickup;
+use App\Services\PackageTransitionService;
 use App\Services\PickupService;
-use App\Services\PublicCodeGenerator;
-use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
 
+/**
+ * Kotak masuk penerimaan alat steril di unit.
+ *
+ * Tombol "Diterima" inilah titik yang membuktikan alat berpindah tanggung jawab
+ * dari CSSD ke unit — lengkap dengan nama penerima dan jam penerimaan.
+ */
 class PickupInbox extends Component
 {
     use WithPagination;
 
-    public bool $showConfirmModal = false;
+    public string $code = '';
 
-    public ?int $confirmingPickupId = null;
+    public string $feedback = '';
 
-    public string $receiverName = '';
+    public string $feedbackType = '';
 
-    public string $inUseCode = '';
-
-    /** @var array{type: string, message: string}|null */
-    public ?array $inUseFeedback = null;
-
-    public ?string $feedbackError = null;
-
-    public function openConfirm(int $pickupId): void
+    public function confirm(int $pickupId, PickupService $service): void
     {
-        $pickup = Pickup::findOrFail($pickupId);
-        $this->authorize('confirm', $pickup);
+        $pickup = Pickup::with('packages')->findOrFail($pickupId);
 
-        $this->confirmingPickupId = $pickup->id;
-        $this->receiverName = auth()->user()->name;
-        $this->feedbackError = null;
-        $this->showConfirmModal = true;
-    }
+        $this->authorize('confirmReceipt', $pickup);
 
-    #[On('close-modal')]
-    public function closeModal(): void
-    {
-        $this->showConfirmModal = false;
-        $this->confirmingPickupId = null;
-        $this->resetErrorBag();
-    }
+        $service->confirmReceipt($pickup, auth()->user());
 
-    public function confirmReceipt(PickupService $service): void
-    {
-        $this->validate([
-            'receiverName' => ['required', 'string', 'min:2', 'max:120'],
-        ], [
-            'receiverName.required' => 'Nama penerima wajib diisi.',
-        ]);
-
-        $pickup = Pickup::findOrFail($this->confirmingPickupId);
-        $this->authorize('confirm', $pickup);
-
-        try {
-            $service->confirmReceipt($pickup, auth()->user(), $this->receiverName);
-        } catch (InvalidTransitionException $e) {
-            $this->feedbackError = $e->getMessage();
-            $this->closeModal();
-
-            return;
-        }
-
-        $this->closeModal();
-        session()->flash('status', "Penerimaan {$pickup->pickup_number} dikonfirmasi. Alat tercatat di unit.");
-    }
-
-    public function markInUse(int $batchId, PickupService $service): void
-    {
-        $batch = ItemBatch::findOrFail($batchId);
-        $this->authorize('markInUse', $batch);
-
-        try {
-            $service->markInUse($batch, auth()->user());
-        } catch (InvalidTransitionException $e) {
-            $this->feedbackError = $e->getMessage();
-
-            return;
-        }
-
-        $this->inUseFeedback = [
-            'type' => 'success',
-            'message' => "Batch {$batch->public_code} ditandai Sedang Dipakai.",
-        ];
-        session()->flash('status', "Batch {$batch->public_code} ditandai Sedang Dipakai.");
+        session()->flash('status', "Penerimaan {$pickup->pickup_number} dikonfirmasi. Terima kasih.");
     }
 
     /**
-     * Memindai atau mengetik kode QR label langsung untuk menandai alat Sedang Dipakai.
+     * Menandai alat mulai dipakai. Alat yang tidak jadi dipakai cukup dibiarkan —
+     * sistem tetap mengenalinya saat dikembalikan ke CSSD.
      */
-    public function markInUseByCode(PickupService $service): void
+    public function markInUse(PackageTransitionService $transitions): void
     {
-        $code = PublicCodeGenerator::normalize($this->inUseCode);
-        $this->inUseCode = '';
-        $this->feedbackError = null;
+        $code = \App\Services\PublicCodeGenerator::normalize($this->code);
+        $this->code = '';
 
         if ($code === '') {
-            $this->inUseFeedback = [
-                'type' => 'error',
-                'message' => 'Masukkan atau pindai kode label alat terlebih dahulu.',
-            ];
-
             return;
         }
 
-        $batch = ItemBatch::query()->where('public_code', $code)->first();
+        $package = Package::where('public_code', $code)
+            ->where('origin_unit_id', auth()->user()->unit_id)
+            ->first();
 
-        if (! $batch) {
-            $this->inUseFeedback = [
-                'type' => 'error',
-                'message' => "Kode label \"{$code}\" tidak ditemukan.",
-            ];
-
-            return;
-        }
-
-        if ($batch->origin_unit_id !== auth()->user()->unit_id && ! auth()->user()->isAdmin()) {
-            $this->inUseFeedback = [
-                'type' => 'error',
-                'message' => "Batch {$batch->public_code} bukan milik unit Anda.",
-            ];
+        if (! $package) {
+            $this->flash('error', "Kode {$code} tidak ditemukan pada alat milik unit Anda.");
 
             return;
         }
 
         try {
-            $service->markInUse($batch, auth()->user(), 'Ditandai sedang dipakai melalui scan kode di unit.');
+            $changed = $transitions->transition(
+                $package,
+                PackageStatus::InUse,
+                auth()->user(),
+                ScanInputMethod::HidScanner,
+                'Penandaan Pemakaian Unit',
+            );
         } catch (InvalidTransitionException $e) {
-            $this->inUseFeedback = [
-                'type' => 'error',
-                'message' => $e->getMessage(),
-            ];
+            $this->flash('error', $e->getMessage());
 
             return;
         }
 
-        $this->inUseFeedback = [
-            'type' => 'success',
-            'message' => "Batch {$batch->public_code} ({$batch->displayName()}) tercatat Sedang Dipakai.",
-        ];
+        $this->flash(
+            $changed ? 'success' : 'info',
+            $changed
+                ? "{$package->displayName()} ditandai sedang dipakai."
+                : "{$code} memang sudah bertanda dipakai."
+        );
+    }
+
+    private function flash(string $type, string $message): void
+    {
+        $this->feedbackType = $type;
+        $this->feedback = $message;
+        $this->dispatch('toast', type: $type, message: $message);
     }
 
     public function render()
     {
-        $unitId = auth()->user()->unit_id ?? 0;
-
-        $pendingPickups = Pickup::query()
-            ->forUnit($unitId)
-            ->pendingConfirmation()
-            ->with(['dispatchedBy', 'batches.instrumentSet', 'batches.item'])
-            ->latest('dispatched_at')
-            ->get();
-
-        $unitBatches = ItemBatch::query()
-            ->forUnit($unitId)
-            ->whereIn('status', [ItemBatchStatus::InUnit->value, ItemBatchStatus::InUse->value])
-            ->with(['instrumentSet', 'item'])
-            ->latest('status_changed_at')
-            ->get();
-
-        $historyPickups = Pickup::query()
-            ->forUnit($unitId)
-            ->where('status', PickupStatus::Confirmed)
-            ->with(['dispatchedBy', 'confirmedBy'])
-            ->withCount('batches')
-            ->latest('confirmed_at')
-            ->paginate(8);
+        $unitId = auth()->user()->unit_id;
 
         return view('livewire.unit.pickup-inbox', [
-            'pendingPickups' => $pendingPickups,
-            'unitBatches' => $unitBatches,
-            'historyPickups' => $historyPickups,
+            'pending' => Pickup::query()
+                ->forUnit($unitId)
+                ->pending()
+                ->with(['dispatchedBy', 'packages.instrumentSet', 'packages.item'])
+                ->latest('dispatched_at')
+                ->get(),
+            'history' => Pickup::query()
+                ->forUnit($unitId)
+                ->whereNotNull('confirmed_at')
+                ->with(['confirmedBy'])
+                ->withCount('packages')
+                ->latest('confirmed_at')
+                ->paginate(10),
+            'atUnitCount' => Package::forUnit($unitId)
+                ->whereIn('status', [PackageStatus::PickedUp, PackageStatus::InUse])
+                ->count(),
         ]);
     }
 }

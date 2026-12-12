@@ -1,160 +1,230 @@
 @php
     $user = auth()->user();
-    $unreadNotifications = $user->unreadNotifications()->count();
 
     $nav = match ($user->role) {
         \App\Enums\UserRole::Admin => [
-            ['route' => 'admin.dashboard', 'label' => 'Dashboard'],
-            ['route' => 'admin.units', 'label' => 'Unit'],
-            ['route' => 'admin.items', 'label' => 'Katalog Alat'],
-            ['route' => 'admin.instrument-sets', 'label' => 'Set Alat'],
-            ['route' => 'admin.users', 'label' => 'Pengguna'],
-            ['route' => 'admin.audit', 'label' => 'Audit'],
+            'Utama' => [
+                ['route' => 'admin.dashboard', 'label' => 'Dashboard', 'icon' => 'home'],
+                ['route' => 'admin.audit', 'label' => 'Telusur Alat', 'icon' => 'search'],
+            ],
+            'Master Data' => [
+                ['route' => 'admin.units', 'label' => 'Unit', 'icon' => 'building'],
+                ['route' => 'admin.items', 'label' => 'Katalog Alat', 'icon' => 'box'],
+                ['route' => 'admin.instrument-sets', 'label' => 'Set Alat', 'icon' => 'layers'],
+                ['route' => 'admin.pickup-locations', 'label' => 'Lokasi Pengambilan', 'icon' => 'pin'],
+                ['route' => 'cssd.cycles', 'label' => 'Mesin & Siklus', 'icon' => 'refresh'],
+                ['route' => 'admin.users', 'label' => 'Pengguna', 'icon' => 'users'],
+            ],
+            'Laporan' => [
+                ['route' => 'cssd.report', 'label' => 'Rekap Bulanan', 'icon' => 'chart'],
+            ],
+            'Bantuan' => [
+                ['route' => 'guide', 'label' => 'Panduan Penggunaan', 'icon' => 'help'],
+            ],
         ],
         \App\Enums\UserRole::CssdStaff => [
-            ['route' => 'cssd.dashboard', 'label' => 'Dashboard'],
-            ['route' => 'cssd.orders', 'label' => 'Order Masuk'],
-            ['route' => 'cssd.labels', 'label' => 'Cetak Label'],
-            ['route' => 'cssd.scan', 'label' => 'Stasiun Scan'],
-            ['route' => 'cssd.barcode-replacement', 'label' => 'Ganti Barcode'],
-            ['route' => 'cssd.distribution', 'label' => 'Distribusi'],
+            'Utama' => [
+                ['route' => 'cssd.dashboard', 'label' => 'Dashboard', 'icon' => 'home'],
+                ['route' => 'cssd.audit', 'label' => 'Telusur Alat', 'icon' => 'search'],
+            ],
+            'Transaksi & Proses' => [
+                ['route' => 'cssd.orders', 'label' => 'Order Masuk', 'icon' => 'inbox'],
+                ['route' => 'cssd.scan', 'label' => 'Stasiun Scan', 'icon' => 'scan'],
+                ['route' => 'cssd.cycles', 'label' => 'Siklus Mesin', 'icon' => 'refresh'],
+                ['route' => 'cssd.barcode-replacement', 'label' => 'Ganti Barcode', 'icon' => 'refresh'],
+                ['route' => 'cssd.labels', 'label' => 'Cetak Label', 'icon' => 'printer'],
+                ['route' => 'cssd.distribution', 'label' => 'Distribusi', 'icon' => 'truck'],
+            ],
+            'Laporan' => [
+                ['route' => 'cssd.report', 'label' => 'Rekap Bulanan', 'icon' => 'chart'],
+            ],
+            'Bantuan' => [
+                ['route' => 'guide', 'label' => 'Panduan Penggunaan', 'icon' => 'help'],
+            ],
         ],
         \App\Enums\UserRole::Nakes => [
-            ['route' => 'unit.dashboard', 'label' => 'Dashboard'],
-            ['route' => 'unit.orders', 'label' => 'Order Saya'],
-            ['route' => 'unit.orders.create', 'label' => 'Buat Order'],
-            ['route' => 'unit.pickups', 'label' => 'Pengambilan'],
+            'Utama' => [
+                ['route' => 'unit.dashboard', 'label' => 'Dashboard', 'icon' => 'home'],
+            ],
+            'Transaksi' => [
+                ['route' => 'unit.orders', 'label' => 'Order Saya', 'icon' => 'clipboard'],
+                ['route' => 'unit.pickups', 'label' => 'Penerimaan', 'icon' => 'download'],
+                ['route' => 'unit.inventory', 'label' => 'Pendataan Alat di Unit', 'icon' => 'box'],
+            ],
+            'Bantuan' => [
+                ['route' => 'guide', 'label' => 'Panduan Penggunaan', 'icon' => 'help'],
+            ],
         ],
     };
+
+    $unreadCount = $user->unreadNotifications()->count();
+
+    $icons = [
+        'chart' => 'M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z',
+        'home' => 'M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75',
+        'search' => 'M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z',
+        'building' => 'M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75',
+        'box' => 'M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9',
+        'layers' => 'M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z',
+        'pin' => 'M15 10.5a3 3 0 11-6 0 3 3 0 016 0z',
+        'pin2' => 'M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z',
+        'users' => 'M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z',
+        'inbox' => 'M2.25 13.5h3.86a2.25 2.25 0 012.012 1.244l.256.512a2.25 2.25 0 002.013 1.244h3.218a2.25 2.25 0 002.013-1.244l.256-.512a2.25 2.25 0 012.013-1.244h3.86M2.25 13.5V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18v-4.5M2.25 13.5V9.75A2.25 2.25 0 014.5 7.5h15a2.25 2.25 0 012.25 2.25v3.75',
+        'scan' => 'M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M20.25 3.75v4.5m0-4.5h-4.5m4.5 0L15 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 20.25v-4.5m0 4.5h-4.5m4.5 0L15 15',
+        'refresh' => 'M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99',
+        'printer' => 'M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0M6.34 18l-.229 2.523A1.125 1.125 0 007.231 21.75h9.538a1.125 1.125 0 001.12-1.227L17.66 18M17.28 13.925L17.66 18m0 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659',
+        'truck' => 'M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12',
+        'clipboard' => 'M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V16.5a9 9 0 00-9-9H8.25z',
+        'download' => 'M12 3v13.5m0 0l-4.5-4.5m4.5 4.5l4.5-4.5M4.5 19.5h15',
+        'help' => 'M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z',
+    ];
 @endphp
 
-<header x-data="{ open: false }"
-        @keydown.escape.window="open = false"
-        class="sticky top-0 z-30 border-b border-border-hairline bg-surface-card shadow-md shadow-[#002855]/14 print:hidden">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div class="flex min-h-16 items-center justify-between gap-3 py-2">
-            <div class="flex min-w-0 items-center gap-4 xl:gap-6">
-                <a href="{{ route($user->role->homeRoute()) }}" wire:navigate
-                   class="flex shrink-0 items-center gap-3 rounded-lg py-1">
-                    <x-brand-logo variant="nav" :priority="true" />
-                    <span class="hidden border-l border-border-hairline pl-3 text-sm font-medium leading-tight text-ink-primary xl:block" translate="no">
-                        SIM Alat CSSD
-                        <span class="block text-xs font-normal text-ink-muted">Pelacakan Sterilisasi</span>
-                    </span>
-                </a>
+@php
+    // Menu datar untuk versi HP (scroll horizontal), urutan sama dengan sidebar.
+    $flatLinks = collect($nav)->flatten(1);
+    $linkClasses = fn (bool $active) => $active
+        ? 'relative flex min-h-nav-item items-center gap-2.5 rounded-xl bg-teal-50 px-3 text-sm font-semibold text-teal-800 ring-1 ring-teal-200'
+        : 'relative flex min-h-nav-item items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-slate-600 transition-colors duration-200 hover:bg-white/80 hover:text-slate-900';
+@endphp
 
-                <nav aria-label="Navigasi utama" class="hidden items-center gap-1 lg:flex">
-                    @foreach ($nav as $link)
-                        @php
-                            $isActive = request()->routeIs($link['route']);
-                        @endphp
-                        <a href="{{ route($link['route']) }}" wire:navigate
-                           @if ($isActive) aria-current="page" @endif
-                           @class([
-                               'nav-link-bar relative inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 py-2 text-sm transition-[background-color,color,transform] duration-150 active:scale-[0.97]',
-                               'bg-brand-tint font-semibold text-brand-ink' => $isActive,
-                               'font-medium text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary' => ! $isActive,
-                           ])>
-                            {{ $link['label'] }}
-                        </a>
-                    @endforeach
-                </nav>
-            </div>
-
-            <div class="flex shrink-0 items-center gap-2 sm:gap-3">
-                @php
-                    $notifActive = request()->routeIs('notifications');
-                @endphp
+<div class="print:hidden md:contents">
+    {{-- ===== HP: kartu kaca di atas + menu geser horizontal ===== --}}
+    <div class="glass sticky top-3 z-30 mx-3 mt-3 rounded-2xl border border-white/60 shadow-card md:hidden">
+        <div class="flex items-center justify-between gap-2 px-3 pt-3">
+            <a href="{{ route($user->role->homeRoute()) }}" class="flex min-w-0 items-center gap-2">
+                <img src="{{ asset('images/kemenkes-logo.png') }}" alt="RS Kemenkes Surabaya" class="h-7 w-auto shrink-0">
+                <span class="truncate text-sm font-semibold leading-tight text-slate-900">SIM Alat CSSD</span>
+            </a>
+            <div class="flex shrink-0 items-center gap-1">
                 <a href="{{ route('notifications') }}" wire:navigate
-                   aria-label="{{ $unreadNotifications > 0 ? 'Notifikasi, ' . $unreadNotifications . ' belum dibaca' : 'Notifikasi' }}"
-                   @if ($notifActive) aria-current="page" @endif
-                   @class([
-                       'group relative inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-sm font-medium transition-[background-color,border-color,transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-sm active:translate-y-0 active:scale-[0.96]',
-                       'border-brand bg-brand-tint text-brand-ink' => $notifActive,
-                       'border-border-control bg-[#f6fbff] text-ink-primary hover:bg-white' => ! $notifActive,
-                   ])>
-                    <svg class="bell-ring h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"
-                              d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                   class="relative flex min-h-nav-item min-w-nav-item items-center justify-center rounded-full text-slate-600 hover:bg-white/80"
+                   title="Notifikasi" aria-label="Notifikasi{{ $unreadCount > 0 ? " ($unreadCount belum dibaca)" : '' }}">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2a2 2 0 01-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
                     </svg>
-                    @if ($unreadNotifications > 0)
-                        <span class="stat-num inline-flex min-w-5 items-center justify-center rounded-md bg-brand px-1.5 py-0.5 text-xs font-medium text-white">
-                            {{ $unreadNotifications }}
+                    @if ($unreadCount > 0)
+                        <span class="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-caption font-semibold text-white">
+                            {{ $unreadCount > 9 ? '9+' : $unreadCount }}
                         </span>
                     @endif
                 </a>
-
-                <div class="hidden text-right sm:block">
-                    <div class="text-sm font-medium text-ink-primary">{{ $user->name }}</div>
-                    <div class="text-xs text-ink-muted">
-                        {{ $user->role->label() }}@if ($user->unit) · {{ $user->unit->name }} @endif
-                    </div>
-                </div>
-
-                <form method="POST" action="{{ route('logout') }}" class="hidden sm:block">
+                <form method="POST" action="{{ route('logout') }}" x-data>
                     @csrf
-                    <button type="submit" class="btn-secondary !px-3.5">
+                    <button type="submit" @click="if(!confirm('Apakah Anda yakin ingin keluar?')) { $event.preventDefault(); }"
+                            class="flex min-h-nav-item items-center rounded-full px-3 text-sm font-medium text-slate-600 hover:bg-white/80 hover:text-red-700">
                         Keluar
                     </button>
                 </form>
-
-                <button type="button"
-                        @click="open = !open"
-                        :aria-expanded="open.toString()"
-                        aria-controls="mobile-nav-menu"
-                        class="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border-control bg-[#f6fbff] px-3 py-2 text-sm font-medium text-ink-primary transition-[background-color,transform] duration-150 hover:bg-white active:scale-[0.97] lg:hidden">
-                    <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path x-show="!open" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 6h16M4 12h16M4 18h16"/>
-                        <path x-show="open" x-cloak stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                    <span>Menu</span>
-                </button>
             </div>
         </div>
+        {{-- Geser menu supaya item aktif terlihat (menu bisa lebih lebar dari layar HP). --}}
+        <nav aria-label="Menu utama" class="flex gap-1 overflow-x-auto px-2 pb-2 pt-1 [scrollbar-width:none]"
+             x-data x-init="const a = $el.querySelector('[aria-current]'); if (a) $el.scrollLeft = a.offsetLeft - ($el.clientWidth - a.offsetWidth) / 2">
+            @foreach ($flatLinks as $link)
+                @php $active = request()->routeIs($link['route']); @endphp
+                <a href="{{ route($link['route']) }}" wire:navigate @if ($active) aria-current="page" @endif
+                   class="{{ $linkClasses($active) }} shrink-0 whitespace-nowrap">
+                    {{ $link['label'] }}
+                </a>
+            @endforeach
+        </nav>
     </div>
 
-    <div id="mobile-nav-menu"
-         x-show="open"
-         x-cloak
-         x-transition:enter="transition ease-out duration-200"
-         x-transition:enter-start="opacity-0 -translate-y-2"
-         x-transition:enter-end="opacity-100 translate-y-0"
-         x-transition:leave="transition ease-in duration-150"
-         x-transition:leave-start="opacity-100 translate-y-0"
-         x-transition:leave-end="opacity-0 -translate-y-2"
-         class="border-t border-border-hairline bg-surface-card lg:hidden">
-        <div class="space-y-3 px-4 py-4">
-            <div class="rounded-lg border border-border-hairline bg-surface-subtle px-3 py-2.5 sm:hidden">
-                <div class="text-sm font-medium text-ink-primary">{{ $user->name }}</div>
-                <div class="text-xs text-ink-muted">
-                    {{ $user->role->label() }}@if ($user->unit) · {{ $user->unit->name }} @endif
-                </div>
+    {{-- ===== Desktop: sidebar panel kaca mengambang ===== --}}
+    <div class="hidden shrink-0 md:block md:w-64 md:shell-gap md:mr-0">
+        <aside class="glass sticky top-3 flex h-shell flex-col overflow-hidden rounded-2xl border border-white/60 shadow-card">
+            <div class="flex items-center gap-2.5 p-4">
+                <a href="{{ route($user->role->homeRoute()) }}" class="flex min-w-0 shrink items-center gap-2.5">
+                    <img src="{{ asset('images/kemenkes-logo.png') }}" alt="RS Kemenkes Surabaya" class="h-9 w-auto shrink-0">
+                    <span class="min-w-0 text-left text-sm font-semibold leading-tight text-slate-900">
+                        SIM Alat CSSD
+                    </span>
+                </a>
             </div>
 
-            <nav aria-label="Navigasi mobile" class="space-y-1">
-                @foreach ($nav as $link)
-                    @php
-                        $isActive = request()->routeIs($link['route']);
-                    @endphp
-                    <a href="{{ route($link['route']) }}" wire:navigate
-                       @click="open = false"
-                       @if ($isActive) aria-current="page" @endif
-                       @class([
-                           'flex min-h-11 items-center rounded-lg px-3 py-2 text-sm transition-colors duration-150',
-                           'bg-brand-tint/70 font-semibold text-brand-ink' => $isActive,
-                           'font-medium text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary' => ! $isActive,
-                       ])>
-                        {{ $link['label'] }}
-                    </a>
+            <nav aria-label="Menu utama" class="flex-1 space-y-5 overflow-y-auto px-3 pb-3">
+                @foreach ($nav as $groupName => $links)
+                    <div>
+                        <h3 class="mb-1.5 px-3 text-caption font-semibold uppercase tracking-wider text-slate-500">{{ $groupName }}</h3>
+                        <div class="space-y-1">
+                            @foreach ($links as $link)
+                                @php $active = request()->routeIs($link['route']); @endphp
+                                <a href="{{ route($link['route']) }}" wire:navigate @if ($active) aria-current="page" @endif
+                                   class="{{ $linkClasses($active) }}">
+                                    @if ($active)
+                                        {{-- Penanda aktif selain warna: garis di kiri + huruf tebal. --}}
+                                        <span class="absolute inset-y-2 left-0 w-1 rounded-full bg-teal-700" aria-hidden="true"></span>
+                                    @endif
+                                    <svg class="size-4.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="{{ $icons[$link['icon']] ?? $icons['box'] }}"/>
+                                        @if ($link['icon'] === 'pin')
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="{{ $icons['pin2'] }}"/>
+                                        @endif
+                                    </svg>
+                                    <span class="truncate">{{ $link['label'] }}</span>
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
                 @endforeach
+
+                {{--
+                    Dashboard telemetri gas EO — halaman statis mandiri (bukan Livewire),
+                    dibuka di tab baru karena bukan bagian dari alur SPA aplikasi ini
+                    (punya splash screen & desain sendiri, dari alat pihak ketiga ESP32).
+                    Sengaja DI LUAR loop $nav di atas supaya tidak menyentuh logikanya.
+                --}}
+                @if (in_array($user->role, [\App\Enums\UserRole::CssdStaff, \App\Enums\UserRole::Admin], true))
+                    <div>
+                        <h3 class="mb-1.5 px-3 text-caption font-semibold uppercase tracking-wider text-slate-500">Alat Tambahan</h3>
+                        <a href="{{ route('cssd.gas-monitor') }}" target="_blank" rel="noopener" class="{{ $linkClasses(false) }}">
+                            <svg class="size-4.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23-.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5"/>
+                            </svg>
+                            <span class="truncate">Pemantauan Gas EO</span>
+                            <svg class="ml-auto size-3.5 shrink-0 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                            </svg>
+                            <span class="sr-only">(tab baru)</span>
+                        </a>
+                    </div>
+                @endif
             </nav>
 
-            <form method="POST" action="{{ route('logout') }}" class="border-t border-border-hairline pt-3 sm:hidden">
-                @csrf
-                <button type="submit" class="btn-secondary w-full">
-                    Keluar
-                </button>
-            </form>
-        </div>
+            <div class="m-3 rounded-xl bg-white/70 p-3 ring-1 ring-slate-200/70">
+                <div class="mb-3 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="truncate text-sm font-semibold text-slate-900">{{ $user->name }}</div>
+                        <div class="truncate text-caption text-slate-600">
+                            {{ $user->role->label() }}@if ($user->unit) &middot; {{ $user->unit->name }} @endif
+                        </div>
+                    </div>
+
+                    <a href="{{ route('notifications') }}" wire:navigate
+                       class="relative flex min-h-nav-item min-w-nav-item shrink-0 items-center justify-center rounded-full text-slate-600 transition-colors duration-200 hover:bg-slate-100 hover:text-slate-900"
+                       title="Notifikasi" aria-label="Notifikasi{{ $unreadCount > 0 ? " ($unreadCount belum dibaca)" : '' }}">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2a2 2 0 01-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                        </svg>
+                        @if ($unreadCount > 0)
+                            <span class="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-caption font-semibold text-white">
+                                {{ $unreadCount > 9 ? '9+' : $unreadCount }}
+                            </span>
+                        @endif
+                    </a>
+                </div>
+
+                <form method="POST" action="{{ route('logout') }}" x-data>
+                    @csrf
+                    <button type="submit" @click="if(!confirm('Apakah Anda yakin ingin keluar?')) { $event.preventDefault(); }"
+                            class="btn-secondary w-full hover:border-red-300 hover:text-red-700">
+                        Keluar Akun
+                    </button>
+                </form>
+            </div>
+        </aside>
     </div>
-</header>
+</div>

@@ -1,5 +1,11 @@
 # DESIGN.md: SIM Alat CSSD (RS Kemenkes Surabaya)
 
+> **Catatan sinkronisasi (branch `simrs`, Des 2026):** tampilan yang berjalan memakai gaya "modern soft glass"
+> dengan warna & logo situs RS yang sudah ada (teal `#0e9f8d` / `#008765`); token di `resources/css/app.css`,
+> penjelasan di `docs/CHANGELOG.md` Fase 6–13. Dari arah desain di bawah, yang **sudah diterapkan**: foto gedung
+> RS sebagai latar login dan gelombang animasi (warna dipetakan ke palet teal). Yang **belum**: latar foto di
+> seluruh halaman dan aksen `#0A6C82`, karena warna merek dipertahankan.
+
 ## Design Read
 Reading this as: internal hospital sterilization tracking web app for CSSD staff, clinical unit staff (IBS, IGD, ICU), and hospital administrators at RS Kemenkes Surabaya, using a unified RS Kemenkes Surabaya azure-teal visual identity from login through every authenticated screen, dial `ENERGY 2 / RHYTHM 2 / MOTION 2`.
 
