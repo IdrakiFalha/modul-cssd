@@ -245,3 +245,22 @@ Commit itu digabung lewat **merge biasa**, tanpa rewrite, jadi riwayat tim tetap
   tetap rapi).
 - Animasi hanya `transform`/`opacity`, mati saat *reduce motion*, disembunyikan saat cetak, dan tidak bisa diklik.
 - `DESIGN.md`: catatan sinkronisasi diperbarui.
+
+## Perbaikan — Panel panduan & tombol tur hilang setelah auto-refresh
+
+**Masalah:** di halaman yang memakai `wire:poll` (Dashboard Unit tiap 15 detik, Dashboard Admin/CSSD, dst.),
+panel "Panduan: …" dan tombol **Tur interaktif** hilang setelah refresh otomatis pertama. Ditemukan saat
+merekam video demo.
+
+**Penyebab:** komponen `page-guide` mencari teks panduan berdasarkan `request()->route()`. Saat Livewire
+me-render ulang (poll atau aksi), request yang berjalan adalah endpoint update Livewire, bukan halaman aslinya,
+sehingga panduan tidak ditemukan dan panel dirender kosong.
+
+**Perbaikan:**
+- `app/Support/PageGuides.php`: fungsi baru `currentRoute()` — pada request Livewire, route dicocokkan ulang
+  dari URL asli halaman (`Livewire::originalPath()`); request biasa tetap memakai route aktif.
+- `resources/views/components/page-guide.blade.php`: memakai `PageGuides::currentRoute()`.
+- `tests/Feature/PageGuidePanelTest.php`: test regresi yang mengirim request update Livewire sungguhan
+  (seperti `wire:poll`) lalu memastikan panel & tombol tur masih ada. Test ini gagal tanpa perbaikan.
+
+Hasil: 83/83 test lulus.

@@ -2,7 +2,9 @@
 
 namespace App\Support;
 
+use Illuminate\Http\Request;
 use Illuminate\Support\HtmlString;
+use Livewire\Livewire;
 
 /**
  * Membaca teks panel panduan dan langkah tur per halaman dari
@@ -15,6 +17,27 @@ final class PageGuides
 
     /** @var array<string, array>|null */
     private static ?array $tours = null;
+
+    /**
+     * Nama route halaman yang sedang dibuka. Saat Livewire me-render ulang
+     * (wire:poll / aksi), request()->route() adalah endpoint update Livewire,
+     * jadi route dicocokkan ulang dari URL asli halaman — tanpa ini panel
+     * panduan & tombol tur hilang setelah auto-refresh.
+     */
+    public static function currentRoute(): ?string
+    {
+        if (! Livewire::isLivewireRequest()) {
+            return request()->route()?->getName();
+        }
+
+        try {
+            $path = '/'.ltrim((string) Livewire::originalPath(), '/');
+
+            return app('router')->getRoutes()->match(Request::create($path, 'GET'))->getName();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
 
     public static function guide(?string $route): ?array
     {

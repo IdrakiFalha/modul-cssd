@@ -7,7 +7,7 @@
     panel yang sedang dibuka pengguna saat Livewire me-render ulang.
 --}}
 @php
-    $routeName = request()->route()?->getName();
+    $routeName = \App\Support\PageGuides::currentRoute();
     $guide = \App\Support\PageGuides::guide($routeName);
     $tour = \App\Support\PageGuides::tour($routeName);
     $next = $guide['next'] ?? null;

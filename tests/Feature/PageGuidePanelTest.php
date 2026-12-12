@@ -66,6 +66,32 @@ class PageGuidePanelTest extends TestCase
     }
 
     #[Test]
+    public function panel_tetap_ada_setelah_livewire_render_ulang(): void
+    {
+        // Regresi: saat wire:poll / aksi Livewire, route aktif adalah endpoint update
+        // Livewire, sehingga panel panduan & tombol tur sempat hilang setelah refresh.
+        $this->seed(DatabaseSeeder::class);
+        $this->actingAs(User::firstWhere('email', 'ibs@rskemenkes.test'));
+
+        $html = $this->get('/unit')->assertOk()->getContent();
+        $this->assertSame(1, preg_match('/<[^>]*wire:name="unit\.dashboard"[^>]*>/', $html, $tag));
+        $this->assertSame(1, preg_match('/wire:snapshot="([^"]*)"/', $tag[0], $snap));
+
+        // Request yang sama dengan yang dikirim wire:poll di browser.
+        $res = $this->withHeaders(['X-Livewire' => 'true'])->postJson(route('default-livewire.update'), [
+            'components' => [[
+                'snapshot' => html_entity_decode($snap[1], ENT_QUOTES),
+                'updates' => (object) [],
+                'calls' => [['path' => '', 'method' => '$refresh', 'params' => []]],
+            ]],
+        ])->assertOk();
+
+        $rendered = $res->json('components.0.effects.html');
+        $this->assertStringContainsString('Panduan: Dashboard Unit', $rendered);
+        $this->assertStringContainsString('data-tour-start', $rendered);
+    }
+
+    #[Test]
     public function format_hanya_menebalkan_dan_tetap_meng_escape_html(): void
     {
         $html = (string) \App\Support\PageGuides::format('Klik **Simpan** <script>x</script>');
